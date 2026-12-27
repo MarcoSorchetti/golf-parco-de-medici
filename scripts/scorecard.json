@@ -1,0 +1,254 @@
+[
+ {
+  "nine": "blu",
+  "n": 1,
+  "par": 4,
+  "lengths": {
+   "bianchi": 383,
+   "gialli": 363,
+   "neri": 337,
+   "rossi": 337
+  },
+  "siFirst": 9,
+  "siSecond": 10,
+  "way": 1501169589
+ },
+ {
+  "nine": "blu",
+  "n": 2,
+  "par": 5,
+  "lengths": {
+   "bianchi": 498,
+   "gialli": 489,
+   "neri": 470,
+   "rossi": 428
+  },
+  "siFirst": 17,
+  "siSecond": 18,
+  "way": 1436276060
+ },
+ {
+  "nine": "blu",
+  "n": 3,
+  "par": 3,
+  "lengths": {
+   "bianchi": 193,
+   "gialli": 170,
+   "neri": 170,
+   "rossi": 148
+  },
+  "siFirst": 15,
+  "siSecond": 16,
+  "way": 1436276065
+ },
+ {
+  "nine": "blu",
+  "n": 4,
+  "par": 4,
+  "lengths": {
+   "bianchi": 378,
+   "gialli": 367,
+   "neri": 334,
+   "rossi": 320
+  },
+  "siFirst": 1,
+  "siSecond": 2,
+  "way": 1436276072
+ },
+ {
+  "nine": "blu",
+  "n": 5,
+  "par": 5,
+  "lengths": {
+   "bianchi": 506,
+   "gialli": 485,
+   "neri": 457,
+   "rossi": 428
+  },
+  "siFirst": 13,
+  "siSecond": 14,
+  "way": 1436286099
+ },
+ {
+  "nine": "blu",
+  "n": 6,
+  "par": 3,
+  "lengths": {
+   "bianchi": 166,
+   "gialli": 146,
+   "neri": 146,
+   "rossi": 130
+  },
+  "siFirst": 5,
+  "siSecond": 6,
+  "way": 1436286103
+ },
+ {
+  "nine": "blu",
+  "n": 7,
+  "par": 4,
+  "lengths": {
+   "bianchi": 322,
+   "gialli": 322,
+   "neri": 283,
+   "rossi": 283
+  },
+  "siFirst": 7,
+  "siSecond": 8,
+  "way": 1436286108
+ },
+ {
+  "nine": "blu",
+  "n": 8,
+  "par": 4,
+  "lengths": {
+   "bianchi": 370,
+   "gialli": 358,
+   "neri": 321,
+   "rossi": 298
+  },
+  "siFirst": 3,
+  "siSecond": 4,
+  "way": 1436286112
+ },
+ {
+  "nine": "blu",
+  "n": 9,
+  "par": 5,
+  "lengths": {
+   "bianchi": 545,
+   "gialli": 505,
+   "neri": 473,
+   "rossi": 466
+  },
+  "siFirst": 11,
+  "siSecond": 12,
+  "way": 1436286120
+ },
+ {
+  "nine": "bianco",
+  "n": 1,
+  "par": 4,
+  "lengths": {
+   "bianchi": 415,
+   "gialli": 390,
+   "neri": 365,
+   "rossi": 339
+  },
+  "siFirst": 3,
+  "siSecond": 4,
+  "way": 1498092222
+ },
+ {
+  "nine": "bianco",
+  "n": 2,
+  "par": 3,
+  "lengths": {
+   "bianchi": 217,
+   "gialli": 191,
+   "neri": 191,
+   "rossi": 168
+  },
+  "siFirst": 7,
+  "siSecond": 8,
+  "way": 1498092223
+ },
+ {
+  "nine": "bianco",
+  "n": 3,
+  "par": 5,
+  "lengths": {
+   "bianchi": 532,
+   "gialli": 520,
+   "neri": 485,
+   "rossi": 462
+  },
+  "siFirst": 5,
+  "siSecond": 6,
+  "way": 1498090569
+ },
+ {
+  "nine": "bianco",
+  "n": 4,
+  "par": 3,
+  "lengths": {
+   "bianchi": 174,
+   "gialli": 150,
+   "neri": 150,
+   "rossi": 133
+  },
+  "siFirst": 15,
+  "siSecond": 16,
+  "way": 1498092794
+ },
+ {
+  "nine": "bianco",
+  "n": 5,
+  "par": 4,
+  "lengths": {
+   "bianchi": 286,
+   "gialli": 273,
+   "neri": 259,
+   "rossi": 239
+  },
+  "siFirst": 13,
+  "siSecond": 14,
+  "way": 1498232012
+ },
+ {
+  "nine": "bianco",
+  "n": 6,
+  "par": 4,
+  "lengths": {
+   "bianchi": 323,
+   "gialli": 313,
+   "neri": 285,
+   "rossi": 265
+  },
+  "siFirst": 11,
+  "siSecond": 12,
+  "way": 1498232017
+ },
+ {
+  "nine": "bianco",
+  "n": 7,
+  "par": 3,
+  "lengths": {
+   "bianchi": 185,
+   "gialli": 172,
+   "neri": 161,
+   "rossi": 151
+  },
+  "siFirst": 9,
+  "siSecond": 10,
+  "way": 1498232021
+ },
+ {
+  "nine": "bianco",
+  "n": 8,
+  "par": 5,
+  "lengths": {
+   "bianchi": 541,
+   "gialli": 500,
+   "neri": 486,
+   "rossi": 476
+  },
+  "siFirst": 17,
+  "siSecond": 18,
+  "way": 1498232035
+ },
+ {
+  "nine": "bianco",
+  "n": 9,
+  "par": 4,
+  "lengths": {
+   "bianchi": 383,
+   "gialli": 368,
+   "neri": 336,
+   "rossi": 336
+  },
+  "siFirst": 1,
+  "siSecond": 2,
+  "way": 1498232041
+ }
+]

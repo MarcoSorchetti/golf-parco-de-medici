@@ -1,0 +1,69 @@
+// Prova l'app costruita, solo da tastiera, con posizioni simulate. Uso: npm run build && npm run e2e
+import {chromium} from 'playwright';
+import {preview} from 'vite';
+import {mkdirSync, readFileSync} from 'node:fs';
+const holes = JSON.parse(readFileSync(new URL('../src/course/course.json', import.meta.url))).holes;
+const shots = new URL('../.wearables-test/', import.meta.url).pathname; mkdirSync(shots, {recursive: true});
+const server = await preview({preview: {port: 4199, host: '127.0.0.1'}});
+const url = server.resolvedUrls.local[0];
+const browser = await chromium.launch({args: ['--enable-spatial-navigation']});
+const ok = (name, cond, extra = '') => { console.log(cond ? 'PASS' : 'FAIL', name, cond ? '' : extra); if (!cond) process.exitCode = 1; };
+setTimeout(() => { console.log("FAIL tempo scaduto"); process.exit(1); }, 100_000).unref();
+const at = (p, accuracy = 6) => ({latitude: p[0], longitude: p[1], accuracy});
+const blu4 = holes.find(h => h.nine === 'blu' && h.n === 4).line;
+const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+
+const ctx = await browser.newContext({viewport: {width: 600, height: 600}, permissions: ['geolocation'], geolocation: at(holes[0].line[0])});
+const page = await ctx.newPage(); const errors = [];
+page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+const text = () => page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
+const settle = (ms = 700) => page.waitForTimeout(ms);
+const shot = n => page.screenshot({path: `${shots}${n}.png`});
+/** Sposta il fuoco con le frecce fino al comando voluto, poi preme Invio. */
+async function choose(name, keys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) {
+  const label = () => page.evaluate(() => { const e = document.activeElement; return (e?.getAttribute('aria-label') || e?.innerText || '').replace(/\s+/g, ' ').trim(); });
+  for (const key of ['', ...keys]) for (let i = 0; i < (key ? 14 : 1); i++) {
+    if (key) { await page.keyboard.press(key); await page.waitForTimeout(90); }
+    if ((await label()).startsWith(name)) { await page.keyboard.press('Enter'); await settle(); return true; }
+  }
+  ok(`raggiunge "${name}"`, false, await label()); return false;
+}
+const clipped = () => page.evaluate(() => [...document.querySelectorAll('.action-dock [class*=Button]')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < 0 || r.right > 600); }).length);
+const back = async () => { await page.evaluate(() => history.back()); await settle(); };
+
+await page.goto(url); await settle();
+ok('apertura senza GPS mostra la buca', /Blu 1/.test(await text()) && /GPS spento/.test(await text()), await text());
+ok('comandi interi nello schermo, GPS spento', await clipped() === 0);
+await choose('Attiva GPS'); await settle(1000); ok('comandi interi nello schermo, GPS acceso', await clipped() === 0);
+ok('sul tee: disegno, dati e driver', /363 m · Indice 9/.test(await text()) && /Driver · 210 m/.test(await text()) && await page.locator('[data-view=intro] [data-me]').count() === 1, await text());
+await shot('1-tee');
+for (let i = 0; i < 3; i++) await choose('Dopo');
+ok('buca 4', /Blu 4/.test(await text()), await text());
+await ctx.setGeolocation(at(mix(blu4.at(-2), blu4.at(-1), 0.5))); await settle(1000);
+let t = await text(); const metres = +t.match(/(\d+) m inizio/)?.[1];
+ok('in gioco: numero grande e ferro', await page.locator('[data-view=play]').count() === 1 && /inizio \d+ · fondo \d+/.test(t) && /oppure/.test(t), t); await shot('2-gioco');
+await ctx.setGeolocation(at(mix(blu4.at(-2), blu4.at(-1), 0.5), 40)); await settle(1000);
+t = await text(); ok('GPS debole: nessun consiglio', /GPS debole ±40 m/.test(t) && !/oppure/.test(t) && t.includes(`${metres} m`), t); await shot('3-debole');
+await ctx.setGeolocation(at(blu4.at(-1))); await settle(1000); ok('sul green', /Sei sul green/.test(await text()), await text());
+await ctx.setGeolocation(at(blu4.at(-1), 60)); await settle(1000); ok('green con GPS debole: non lo dà per certo', !/Sei sul green/.test(await text()) && /GPS debole/.test(await text()), await text());
+await ctx.setGeolocation(at([41.9, 12.5])); await settle(1000); ok('lontano dal campo', /Non sei al campo/.test(await text()), await text());
+await ctx.setGeolocation(at(mix(blu4[0], blu4[1], 0.6))); await settle(800);
+await choose('Mappa'); await shot('4-mappa'); ok('mappa con giocatore', await page.locator('svg.hole-map [data-me]').count() >= 1 && /mappa/.test(page.url()));
+await back(); ok('Indietro torna alla buca', !/mappa/.test(page.url()));
+await choose('Menu'); await shot('5-menu'); await choose('Sacca', ['ArrowUp', 'ArrowDown']); await shot('6-sacca');
+await choose('Ferro 7', ['ArrowDown', 'ArrowUp']); await choose('Aggiungi 5 metri'); await choose('Aggiungi 1 metro'); await shot('7-bastone');
+ok('ferro 7 a 146', /146 m/.test(await text()), await text());
+await page.locator('textarea').fill('145 metri'); await page.locator('textarea').press('Enter'); await settle();
+ok('numero dettato', /145 m/.test(await text()), await text());
+await back(); await back(); await back(); ok('tre Indietro tornano alla buca', /Blu 4/.test(await text()), page.url());
+for (let i = 0; i < 6; i++) await choose('Dopo'); ok('nessun fuoco perso', await page.evaluate(() => document.activeElement !== document.body)); ok('dopo la 9 arriva il Bianco', /Bianco 1/.test(await text()), await text());
+await choose('Menu'); await choose('Tee di partenza', ['ArrowDown', 'ArrowUp']); await choose('Bianchi', ['ArrowUp', 'ArrowDown']); await back(); await back(); ok('tee bianchi: 415 m', /415 m/.test(await text()), await text());
+await page.evaluate(() => navigator.serviceWorker.ready); await settle(500); await ctx.setOffline(true); await page.reload(); await settle(1500);
+ok('senza rete riparte da Bianco 1', /Bianco 1/.test(await text()), await text());
+await page.goto(url + 'sacca/ferro7'); await settle(); ok('la modifica è rimasta', /145 m/.test(await text()), await text());
+ok('nessun errore', !errors.length, errors.join(' | '));
+
+const denied = await (await browser.newContext({viewport: {width: 600, height: 600}})).newPage();
+await denied.goto(url); await denied.waitForTimeout(700); await denied.getByText('Attiva GPS').first().click(); await denied.waitForTimeout(900);
+ok('permesso negato', /Permesso GPS negato/.test(await denied.innerText('body')) && /Riprova/.test(await denied.innerText('body')), await denied.innerText('body'));
+await browser.close(); await server.close(); process.exit();

@@ -1,0 +1,46 @@
+import react from '@vitejs/plugin-react';
+import {defineConfig, type Plugin} from 'vite';
+
+/** Crea sw.js con l'elenco dei file prodotti: dopo la prima apertura l'app parte senza rete. */
+function offline(): Plugin {
+  return {
+    name: 'offline',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const files = Object.keys(bundle).filter(f => f !== 'index.html');
+      let hash = 5381;
+      for (const item of Object.values(bundle)) {
+        const text = item.type === 'chunk' ? item.code : String(item.source);
+        for (let i = 0; i < text.length; i++) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
+      }
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source: `const PREFIX = 'golf-medici-';
+const CACHE = PREFIX + '${hash.toString(36)}';
+const FILES = ${JSON.stringify(['./', ...files.map(f => './' + f)])}.map(f => new URL(f, self.registration.scope).href);
+self.addEventListener('install', e => e.waitUntil(
+  caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys().then(names => Promise.all(names.filter(n => n.startsWith(PREFIX) && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  const key = e.request.mode === 'navigate' ? FILES[0] : e.request;
+  e.respondWith(caches.open(CACHE).then(c => c.match(key, {ignoreVary: true})).then(hit => hit || fetch(e.request)));
+});
+`,
+      });
+    },
+  };
+}
+
+declare const process: {env: Record<string, string | undefined>};
+
+export default defineConfig({
+  // Percorso di pubblicazione, per esempio BASE_PATH=/golf/ npm run build
+  base: process.env.BASE_PATH ?? '/',
+  define: {__VERSION__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC')},
+  plugins: [react(), offline()],
+});
