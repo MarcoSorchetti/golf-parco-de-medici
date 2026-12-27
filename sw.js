@@ -1,6 +1,6 @@
 const PREFIX = 'golf-medici-';
-const CACHE = PREFIX + '1lmljw';
-const FILES = ["./","./assets/index--E3BGiI-.js","./assets/index-DRTCqTWF.css"].map(f => new URL(f, self.registration.scope).href);
+const CACHE = PREFIX + 'xhg0w0';
+const FILES = ["./","./assets/index-D__ghCgH.js","./assets/index-BX7U0TUj.css"].map(f => new URL(f, self.registration.scope).href);
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
