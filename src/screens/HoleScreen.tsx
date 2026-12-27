@@ -51,7 +51,7 @@ export function HoleScreen() {
   const {hole, previous, next, goTo, settings, gps} = useApp();
   const shot = useShot();
   const navigate = useNavigate();
-  const facts = [`Par ${hole.par}`, `${hole.lengths[settings.tee]} m`, `Indice ${strokeIndex(hole, settings.order)}`];
+  const facts = [`Par ${hole.par}`, `${hole.lengths[settings.tee]} m`, `Hcp ${strokeIndex(hole, settings.order)}`];
   const idle = gps.state === 'denied' || gps.state === 'error';
   const [first, act] = gps.state === 'off' ? ['Attiva GPS', gps.start]
     : idle ? ['Riprova', gps.start]

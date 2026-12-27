@@ -8,7 +8,7 @@ const server = await preview({preview: {port: 4199, host: '127.0.0.1'}});
 const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch({args: ['--enable-spatial-navigation']});
 const ok = (name, cond, extra = '') => { console.log(cond ? 'PASS' : 'FAIL', name, cond ? '' : extra); if (!cond) process.exitCode = 1; };
-setTimeout(() => { console.log("FAIL tempo scaduto"); process.exit(1); }, 115_000).unref();
+setTimeout(() => { console.log("FAIL tempo scaduto"); process.exit(1); }, 150_000).unref();
 const at = (p, accuracy = 6) => ({latitude: p[0], longitude: p[1], accuracy});
 const blu4 = holes.find(h => h.nine === 'blu' && h.n === 4).line;
 const near = m => { const a = blu4.at(-2), b = blu4.at(-1), d = Math.hypot((b[0] - a[0]) * 111195, (b[1] - a[1]) * 111195 * Math.cos(b[0] * Math.PI / 180)); return mix(b, a, m / d); };
@@ -35,16 +35,16 @@ const back = async () => { await page.evaluate(() => history.back()); await sett
 let t0 = '';
 await page.goto(url); await settle(1500);
 ok('video in riproduzione', await page.evaluate(() => document.querySelector('video')?.currentTime > 0.3)); await shot('11-video');
-await page.waitForFunction(() => !document.querySelector('video'), null, {timeout: 9000}); await settle(); ok('dopo il video si apre la buca, con il fuoco sui comandi', /Blu 1/.test(await text()) && await page.evaluate(() => document.activeElement !== document.body));
+await page.waitForFunction(() => !document.querySelector('video'), null, {timeout: 16000}); await settle(); ok('dopo il video si apre la buca, con il fuoco sui comandi', /Blu 1/.test(await text()) && await page.evaluate(() => document.activeElement !== document.body));
 await page.evaluate(() => localStorage.removeItem('golf-medici.video.v1')); await page.reload(); await settle(); await choose('Salta'); ok('Salta', /Blu 1/.test(await text()), await text());
 await page.reload(); await settle(); ok('nello stesso giorno il video non si ripete', await page.locator('video').count() === 0);
 ok('apertura senza GPS mostra la buca', /Blu 1/.test(await text()) && /GPS spento/.test(await text()), await text());
 ok('comandi interi nello schermo, GPS spento', await clipped() === 0);
 await choose('Attiva GPS'); await settle(1000); ok('comandi interi nello schermo, GPS acceso', await clipped() === 0);
-ok('sul tee: disegno, dati e driver', /Par 4 · 363 m · Indice 9/.test(await text()) && /Driver · 220 m/.test(await text()) && await page.locator('[data-view=intro] [data-me]').count() === 1, await text());
+ok('sul tee: disegno, dati e driver', /Par 4 · 363 m · Hcp 9/.test(await text()) && /Driver · 220 m/.test(await text()) && await page.locator('[data-view=intro] [data-me]').count() === 1, await text());
 await shot('1-tee');
 ok('sul tee: ostacoli del primo colpo', /Bunker sinistra 2\d\d–2\d\d/.test(await text()) && await page.locator('.danger-in').count() === 1, await text());
-await choose('Vedi buca'); await settle(3800); t0 = await text(); ok('volo sulla buca 1: ostacoli, driver e fairway', /Blu 1 · Par 4 · 363 m gialli/.test(t0) && /fairway è largo \d+ m/.test(t0) && /Bunker 20\d–23\d/.test(await page.evaluate(() => document.querySelector('.flight svg')?.textContent ?? '')), t0); await shot('13-volo');
+await choose('Vedi buca'); await settle(3800); t0 = await text(); ok('volo sulla buca 1: ostacoli, driver e fairway', /Blu 1 · Par 4 · Hcp 9 · 363 m/.test(t0) && /fairway è largo \d+ m/.test(t0) && /Bunker 20\d–23\d/.test(await page.evaluate(() => document.querySelector('.flight svg')?.textContent ?? '')), t0); await shot('13-volo');
 await page.evaluate(() => { const v = document.querySelector('video'); v.currentTime = v.duration - 0.3; }); await page.waitForURL(/mappa/, {timeout: 16000}); await settle(); ok('dopo il volo resta la mappa', await page.locator('svg.hole-map image').count() === 1); await shot('14-mappa');
 await back(); ok('un solo Indietro torna alla buca', /Driver · 220 m/.test(await text()), page.url());
 await choose('Menu'); await choose('Gioca la buca perfetta', ['ArrowUp', 'ArrowDown']); await settle(3400); t0 = await text(); ok('buca perfetta: primo colpo annunciato', /perfetta/.test(page.url()) && /1° colpo: Driver · 220 m/.test(t0), t0); await shot('15-perfetta');
@@ -87,7 +87,7 @@ const denied = await (await browser.newContext({viewport: {width: 600, height: 6
 await denied.goto(url); await denied.waitForTimeout(700); await denied.getByText('Salta').first().click(); await denied.waitForTimeout(700); await denied.getByText('Attiva GPS').first().click(); await denied.waitForTimeout(900);
 ok('permesso negato', /Permesso GPS negato/.test(await denied.innerText('body')) && /Riprova/.test(await denied.innerText('body')), await denied.innerText('body'));
 const phone = await (await browser.newContext({viewport: {width: 390, height: 763}, hasTouch: true, isMobile: true, permissions: ['geolocation'], geolocation: at(holes[0].line[0])})).newPage();
-await phone.goto(url); await phone.waitForTimeout(700); await phone.getByText('Salta').first().tap(); await phone.waitForTimeout(600);
+await phone.goto(url); await phone.waitForTimeout(1500); ok('telefono: all\'apertura parte il video del circolo', /Parco de’ Medici/.test(await phone.innerText('body')) && await phone.evaluate(() => document.querySelector('video')?.currentTime > 0.2)); await phone.screenshot({path: `${shots}17-telefono-apertura.png`}); await phone.getByRole('button', {name: 'Entra'}).tap(); await phone.waitForTimeout(600);
 ok('telefono: si apre il menu con le nove buche', await phone.locator('.ph-card').count() === 9); await phone.screenshot({path: `${shots}16-telefono-menu.png`});
 await phone.getByRole('button', {name: 'Bianco'}).tap(); await phone.waitForTimeout(200); await phone.getByRole('button', {name: /^Buca 7,/}).tap(); await phone.waitForTimeout(700); ok('telefono: scheda di Bianco 7', /Bianco 7/.test(await phone.innerText('.ph-body')));
 await phone.locator('.ph-back').tap(); await phone.waitForTimeout(600); await phone.getByRole('button', {name: 'Blu'}).tap(); await phone.waitForTimeout(200); await phone.getByRole('button', {name: /^Buca 1,/}).tap(); await phone.waitForTimeout(700);
@@ -99,7 +99,16 @@ const boxes = await phone.evaluate(() => [...document.querySelectorAll('.action-
 ok('telefono: quattro pulsanti interi su una riga', boxes.length === 4 && boxes.every(b => b[0] >= 0 && b[1] <= 390 && b[3] <= 763 && Math.abs(b[2] - boxes[0][2]) < 4), JSON.stringify(boxes)); await phone.screenshot({path: `${shots}12-telefono.png`});
 await phone.getByText('Vedi buca').first().tap(); await phone.waitForTimeout(700); ok('telefono: solo buca', /mappa/.test(phone.url()) && !/[a-z]/i.test(await phone.innerText('body')), await phone.innerText('body'));
 await phone.touchscreen.tap(200, 400); await phone.waitForTimeout(700); ok('telefono: un tocco riporta le informazioni', /Driver · 220 m/.test(await phone.innerText('body')), phone.url());
-const slow = await (await browser.newContext({viewport: {width: 390, height: 763}, hasTouch: true, isMobile: true})).newPage(); await slow.route('**/voli/*.mp4', async q => { await new Promise(z => setTimeout(z, 9500)); await q.continue(); }); await slow.addInitScript(() => localStorage.setItem('golf-medici.video.v1', new Date().toDateString())); await slow.goto(url + 'volo'); await slow.waitForTimeout(9000); ok('telefono: con la rete lenta il video aspetta', /volo/.test(slow.url()) && /Carico il video/.test(await slow.innerText('body')), slow.url());
+{ // si gioca: tiro dal tee, cammino, misura sulla palla
+  const c = await browser.newContext({viewport: {width: 382, height: 618}, hasTouch: true, isMobile: true, permissions: ['geolocation'], geolocation: at(holes[0].line[0])}), g = await c.newPage(), tap = name => g.getByRole('button', {name}).first().tap();
+  g.on('pageerror', e => errors.push(e.message)); await g.addInitScript(() => sessionStorage.setItem('golf-medici.video.v1', '1')); await g.goto(url); await g.waitForTimeout(600); await tap(/Inizia il gioco/); await g.waitForTimeout(1000);
+  ok('gioco: dal tee distanze del green e driver consigliato', /inizio\s*\d+\s*centro green\s*\d+\s*fondo\s*\d+/.test(await g.innerText('.ph')) && /Ho tirato con Driver/.test(await g.innerText('.ph')), await g.innerText('.ph'));
+  await tap(/Ho tirato con Driver/); await c.setGeolocation(at(mix(holes[0].line[0], holes[0].line[1], 0.5))); await g.waitForTimeout(700); await tap(/Sono sulla palla/); await g.getByText(/colpo: scegli il bastone/).waitFor({timeout: 16000});
+  ok('gioco: tiro misurato e green in vista', /Driver: 1\d\d m · GPS ±\d+ m/.test(await g.innerText('.ph')) && await g.locator('[data-green]').count() === 1, await g.innerText('.ph')); await g.screenshot({path: `${shots}18-gioco.png`});
+  await tap(/Ho tirato/); await c.setGeolocation(at(holes[0].line.at(-1))); await g.waitForTimeout(700); await tap(/Sono sulla palla/); await g.getByText('Sei sul green').waitFor({timeout: 16000}); await tap(/Aggiungi un putt/); await tap(/Aggiungi un putt/); await tap(/Palla in buca/); await g.waitForTimeout(300);
+  ok('gioco: buca chiusa in par', /4\s*colpi · par/.test(await g.innerText('.ph')), await g.innerText('.ph')); await g.reload(); await g.waitForTimeout(700); ok('gioco: la partita resta dopo la chiusura', /colpi · par/.test(await g.innerText('.ph')));
+}
+const slow = await (await browser.newContext({viewport: {width: 390, height: 763}, hasTouch: true, isMobile: true})).newPage(); await slow.route('**/voli/*.mp4', async q => { await new Promise(z => setTimeout(z, 9500)); await q.continue(); }); await slow.addInitScript(() => sessionStorage.setItem('golf-medici.video.v1', '1')); await slow.goto(url + 'volo'); await slow.waitForTimeout(9000); ok('telefono: con la rete lenta il video aspetta', /volo/.test(slow.url()) && /Carico il video/.test(await slow.innerText('body')), slow.url());
 // iPhone Duo: chiuso, chiuso girato, aperto, aperto girato (misure WebKit per Safari 27.1)
 for (const [width, height] of [[382, 618], [618, 382], [951, 620], [620, 951]]) {
   await phone.setViewportSize({width, height}); await phone.waitForTimeout(500);

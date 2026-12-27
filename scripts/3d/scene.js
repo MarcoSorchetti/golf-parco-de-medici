@@ -56,7 +56,7 @@ const water = c => { kinds('water')(c); lines(hole.ditches, 2.2)(c); };
 const fairway = mask(kinds('fairway'), 0.35), green = mask(kinds('green'), 0.2), collar = mask(kinds('green', 2.6), 0.35), bunker = mask(kinds('bunker'), 0.22), bunkerDeep = mask(kinds('bunker'), 1.1);
 const pond = mask(water, 0.25), bank = mask(water, 1.6), tee = mask(c => { c.beginPath(); hole.tees.forEach(r => trace(c, r)); c.fill(); }, 0.25), path = mask(c => { lines(hole.paths, 2.4)(c); kinds('ruins')(c); }, 0.3);
 const spot = mask(lines([hole.line], 118), 16), greenSoft = mask(kinds('green', 3), 2.5);
-const hill = mask(c => { c.beginPath(); byId.get(hole.green).outer.forEach(r => trace(c, r)); c.fill(); c.lineWidth = 9 * PX; c.stroke(); }, 2); // salita verso il green rialzato
+const hill = mask(c => { c.beginPath(); byId.get(hole.green).outer.forEach(r => trace(c, r)); c.fill(); c.lineWidth = (hole.rise > 1 ? 15 : 9) * PX; c.stroke(); }, hole.rise > 1 ? 3 : 2); // salita verso il green rialzato
 const stands = []; // alberi disegnati: servono per togliere dal volo quelli davanti alla camera
 const treeList = canopy.trees.map(([la, lo, h]) => [...xz([la, lo]), h]).filter(([x, z, h]) => h <= 32 && toLine([x, z]) < (SKY ? 230 : 92));
 if (SKY) for (let i = 0, k = 0; k < 420 && i < 9000; i++) { // quinta di alberi inventata, solo sullo sfondo
@@ -72,9 +72,12 @@ const maskA = pack(fairway, green, bunker, pond), maskB = pack(tee, path, collar
 const sample = (m, x, z) => { const i = Math.round((x - X0) * PX), j = Math.round((z - Z0) * PX); return i < 0 || j < 0 || i >= cw || j >= ch ? 0 : m[(j * cw + i) * 4] / 255; };
 const wave = (x, z) => Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.038) * 0.55 + Math.sin(x * 0.11 + z * 0.09) * 0.18;
 const WATER = -0.75;
+// Ogni green ha la sua pendenza, le sue onde e il suo taglio (inventati: quelli veri non sono misurati)
+const SELF = hole.n + (hole.nine === 'blu' ? 0 : 9), LEAN = SELF * 2.4, STEEP = .016 + .005 * (SELF * 7 % 4), CUT = SELF * 1.1 % 3.1, CUTS = [Math.cos(CUT), Math.sin(CUT)];
+const slope = (x, z) => STEEP * Math.max(-11, Math.min(11, (x - pin[0]) * Math.cos(LEAN) + (z - pin[1]) * Math.sin(LEAN))) + .085 * Math.sin(x * .33 + z * .21 + SELF) + .06 * Math.sin(z * .47 - x * .12 + SELF * 2);
 const height = (x, z) => {
   const flat = Math.max(sample(greenSoft, x, z), sample(tee, x, z)), b = sample(bunkerDeep, x, z), lip = 4 * b * (1 - b);
-  return wave(x, z) * (1 - flat * 0.8) * (1 - sample(bank, x, z)) + flat * 0.45 + sample(greenSoft, x, z) * (.085 * Math.sin(x * .33 + z * .21 + hole.n) + .06 * Math.sin(z * .47 - x * .12 + hole.n * 2)) + (hole.rise ? (hole.rise * 1.6 - 0.45) * sample(hill, x, z) : 0) - b * b * 1.45 + lip * 0.34 - Math.pow(sample(bank, x, z), 1.3) * 2.4;
+  return wave(x, z) * (1 - flat * 0.8) * (1 - sample(bank, x, z)) + flat * 0.45 + sample(greenSoft, x, z) * slope(x, z) + (hole.rise ? (hole.rise * (hole.rise > 1 ? 1.3 : 1.6) - 0.45) * sample(hill, x, z) : 0) - b * b * 1.45 + lip * 0.34 - Math.pow(sample(bank, x, z), 1.3) * 2.4;
 };
 let ground = height; // altezza della superficie disegnata: serve a palla, fili d'erba e buca visti da vicino
 const CUP = .054, clock = {value: 0}; // secondi del volo: muove vento, acqua, nuvole
@@ -134,7 +137,7 @@ const SHADE = `
       float d1=smoothstep(-.3,.3,sin((s1*.86+s2*.5)*.55+n1*.5)),d2=smoothstep(-.3,.3,sin((s1*.86-s2*.5)*.55-n1*.5));
       vec3 fw=mix(vec3(.045,.165,.014),vec3(.085,.255,.026),${SKY ? '.42+.1*(d1+d2)' : 'd1*.5+d2*.5'});fw*=.84+.3*n3;fw=mix(fw,vec3(.12,.24,.035),smoothstep(.45,.8,n4)*.4);
       vec3 tg=turf(w,.42)*mix(vec3(1.),turf(w,2.6),.3),tf=turf(w,.95)*mix(vec3(1.),turf(w,5.),.45),tr=turf(w,1.9)*mix(vec3(1.),turf(w,8.),.5);
-      float band=smoothstep(-.25,.25,sin((s1*.94+s2*.34)*5.6)),speck=fbm(w*1.7+9.);
+      float band=smoothstep(-.25,.25,sin((s1*${CUTS[0].toFixed(4)}+s2*${CUTS[1].toFixed(4)})*5.6)),speck=fbm(w*1.7+9.);
       vec3 gr=mix(vec3(.072,.17,.034),vec3(.084,.192,.04),band);gr=mix(gr,vec3(.105,.185,.045),smoothstep(.42,.75,speck)*.35);gr*=(.93+.14*n4)*mix(vec3(1.),tg,.62);
       vec3 co=vec3(.05,.135,.022)*mix(vec3(1.),tf,.8);fw*=mix(vec3(1.),tf,.72);rough*=mix(vec3(1.),tr,.85);
       float rip=sin(dot(w,vec2(.8,.6))*9.+fbm(w*.8)*9.);
@@ -374,8 +377,8 @@ window.fly = t => {
 // ---- La giocata: primo piano della palla, colpi lunghi, due putt, bunker rastrellato
 const V = (x, y, z) => new THREE.Vector3(x, y, z), mine = HOLES.find(h => h.nine === hole.nine && h.n === hole.n), START = START0;
 const strokes = playHole(mine, teePoint(mine, 'gialli'), DEFAULT_BAG).map(s => ({...s, a: xz(s.from), b: xz(s.to)}));
-// Ultimo putt: ROLL secondi per arrivare al bordo, poi DROP secondi veri di caduta, mostrati quattro volte piu' lenti
-const ROLL = 1.9, DROP = .36, BR = .0214, DEEP = .105;
+// Ultimo putt: s.roll secondi per arrivare al bordo, poi DROP secondi veri di caduta, mostrati quattro volte piu' lenti
+const DROP = .36, BR = .0214, DEEP = .105;
 /** Nei putt si guarda la palla, un po' verso la buca. */
 function puttLook(p) { const d = V(pin[0] - p.x, 0, pin[1] - p.z), l = d.length() || 1; return p.clone().addScaledVector(d.divideScalar(l), Math.min(.42, l * .5)).setY(p.y + .05); }
 /** Caduta nella buca: avanzamento oltre il centro (m) e altezza rispetto al prato. */
@@ -386,7 +389,11 @@ function fall(s) {
 strokes[0].a = START; let clockAt = 3.6;
 for (const [i, s] of strokes.entries()) {
   s.dist = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]); s.u = [(s.b[0] - s.a[0]) / s.dist, (s.b[1] - s.a[1]) / s.dist]; if (s.putt && s.dist < .15) s.u = strokes[i - 1].u;
-  const next = strokes[i + 1]; s.t0 = clockAt; s.move = s.putt ? (next ? 2.6 : ROLL + DROP * 4) : 2.1 + s.dist / 80; s.t1 = s.t0 + s.move; clockAt = s.t1 + (s.putt ? 1.7 : next?.putt ? 1.9 : 4.1);
+  const next = strokes[i + 1]; s.t0 = clockAt; s.roll = Math.min(4.6, 1.5 + .42 * s.dist); if (s.putt) { // curva: la palla parte verso monte e scende verso la buca
+    const w = [-s.u[1], s.u[0]], tilt = [.15, .35, .5, .65, .85].reduce((a, k) => { const x = s.a[0] + (s.b[0] - s.a[0]) * k, z = s.a[1] + (s.b[1] - s.a[1]) * k; return a + (ground(x + w[0] * .5, z + w[1] * .5) - ground(x - w[0] * .5, z - w[1] * .5)) / 5; }, 0);
+    s.bend = Math.max(-.4, Math.min(.4, tilt * s.dist * (.5 + s.dist / 12)));
+  }
+  s.move = s.putt ? (next ? 1.7 + .33 * s.dist : s.roll + DROP * 4) : 2.1 + s.dist / 80; s.t1 = s.t0 + s.move; clockAt = s.t1 + (s.putt ? 1.7 : next?.putt ? 1.9 : 4.1);
   const side = s.putt ? .07 : .45, back = s.putt ? .42 : 4.2, x = s.a[0] - s.u[0] * back - s.u[1] * side, z = s.a[1] - s.u[1] * back + s.u[0] * side, reach = Math.min(s.dist, 60);
   s.eye = V(x, ground(...(s.putt ? s.a : [x, z])) + (s.putt ? .19 : 1.5), z); s.off = s.eye.clone().sub(V(s.a[0], ground(...s.a), s.a[1]));
   s.look = s.putt ? puttLook(V(s.a[0], ground(...s.a), s.a[1])) : V(s.a[0] + s.u[0] * reach, s.eye.y - .135 * (reach + back), s.a[1] + s.u[1] * reach); // sguardo un po' basso: la palla resta sopra le scritte
@@ -402,7 +409,7 @@ const last = strokes.at(-1), DUR = PLAY ? last.t1 + 6 : 13, FINALE = PLAY ? DUR 
 function ballAt(s) {
   const k0 = strokes.findLast(q => s >= q.t0) ?? strokes[0], k = Math.max(0, Math.min(1, (s - k0.t0) / k0.move)), last2 = k0 === last; let f, y = 0, x, z;
   if (last2) {
-    const e = s - k0.t0, L = k0.dist, D = Math.max(.01, L - .05); let gone; if (e < ROLL) { const q = Math.max(0, e / ROLL); gone = D * (1.5 * q - .5 * q * q); } else { const [far, deep] = fall((e - ROLL) / 4); gone = L + far; y = deep; }
+    const e = s - k0.t0, L = k0.dist, D = Math.max(.01, L - .05); let gone; if (e < k0.roll) { const q = Math.max(0, e / k0.roll), c = Math.min(.9, .175 * k0.roll / D); gone = D * ((2 - c) * q - (1 - c) * q * q); } else { const [far, deep] = fall((e - k0.roll) / 4); gone = L + far; y = deep; }
     f = gone / L;
   } else if (k0.putt) f = 1 - (1 - k) ** 2;
   else {
@@ -410,7 +417,7 @@ function ballAt(s) {
     if (k < .7) { const u = k / .7; f = carry * (1.12 * u - .12 * u * u); y = 4 * H * u * (1 - u) * (.86 + .28 * u); }
     else { const v = Math.min(1, (k - .7) / .3); f = carry + (1 - carry) * (1 - (1 - v) ** 2); y = Math.abs(Math.sin(Math.PI * v * 3)) * (1 - v) ** 2.2 * (green ? .8 : 1.5); }
   }
-  x = k0.a[0] + (k0.b[0] - k0.a[0]) * f; z = k0.a[1] + (k0.b[1] - k0.a[1]) * f; const teed = k0 === strokes[0] ? .05 * (1 - Math.min(1, k * 30)) : 0;
+  x = k0.a[0] + (k0.b[0] - k0.a[0]) * f; z = k0.a[1] + (k0.b[1] - k0.a[1]) * f; if (k0.bend && f < 1) { const o = 4 * k0.bend * f * (1 - f); x -= k0.u[1] * o; z += k0.u[0] * o; } const teed = k0 === strokes[0] ? .05 * (1 - Math.min(1, k * 30)) : 0;
   return {p: V(x, (last2 && y < 0 ? ground(...pin) : ground(x, z)) + y + teed, z), y, k, s: k0, f};
 }
 let working = null;
@@ -434,14 +441,20 @@ function aim(t) {
     const k = ease(s, 1.3, 3.1), c = V(now.a[0] - now.u[0] * .2 + now.u[1] * .035, height(...now.a) + .098, now.a[1] - now.u[1] * .2 - now.u[0] * .035);
     cam.position.lerpVectors(c, now.eye, k); cam.position.y = c.y + (now.eye.y - c.y) * k ** .8; look = ball.p.clone().setY(ball.p.y + .022).lerp(now.look, ease(s, 1.5, 3.1));
   } else if (now === last) { // la buca vista da vicino, dall'alto, finche' la palla e' sul fondo
-    const w = ease(s, now.t0 + .1, now.t0 + ROLL - .1), hole3 = V(pin[0], ground(...pin), pin[1]), over = hole3.clone().add(V(-now.u[0] * .13 - now.u[1] * .13, .27, -now.u[1] * .13 + now.u[0] * .13)), k = ease(s, FINALE, FINALE + 2);
-    cam.position.lerpVectors(now.eye, over, w).lerp(end.eye, k); cam.position.y += 1.6 * Math.sin(Math.PI * k); look = now.look.clone().lerp(hole3.setY(hole3.y - .025), w).lerp(end.look, k);
+    const rem = Math.max(0, now.dist * (1 - ball.f)), w = 1 - ease(rem, .1, Math.min(1.1, now.dist * .97)), hole3 = V(pin[0], ground(...pin), pin[1]), over = hole3.clone().add(V(-now.u[0] * .13 - now.u[1] * .13, .27, -now.u[1] * .13 + now.u[0] * .13)), k = ease(s, FINALE, FINALE + 2);
+    const base = V(ball.p.x, ground(ball.p.x, ball.p.z), ball.p.z).lerp(hole3, 1 - ease(rem, 0, .3)); // la camera resta agganciata alla palla fino al bordo
+    cam.position.copy(base).add(now.off.clone().lerp(over.sub(hole3), w)).lerp(end.eye, k); cam.position.y += 1.6 * Math.sin(Math.PI * k); look = puttLook(base).lerp(hole3.setY(hole3.y - .025), w).lerp(end.look, k);
   } else if (now.putt) { // rasoterra dietro la palla
     const w = ease(s, now.t0 + now.move * .5, now.t1 + .9); const a0 = Math.atan2(now.off.z, now.off.x), turn = Math.atan2(next.off.z, next.off.x) - a0, a = a0 + Math.atan2(Math.sin(turn), Math.cos(turn)) * w, far = Math.hypot(now.off.x, now.off.z) * (1 - w) + Math.hypot(next.off.x, next.off.z) * w; // gira attorno alla palla senza passarle sopra
     cam.position.copy(ball.p).add(V(Math.cos(a) * far, now.off.y * (1 - w) + next.off.y * w, Math.sin(a) * far)); look = puttLook(ball.p).lerp(ball.p.clone().setY(ball.p.y + .05), Math.sin(Math.PI * w));
   } else {
     const k = Math.min(1, (s - now.t0) / now.move), late = Math.min(1, (s - now.t0) / (now.move + .5)), w = ease(late, .13, 1);
-    cam.position.lerpVectors(now.eye, next.eye, w); cam.position.y += Math.min(16, now.dist * .075) * Math.sin(Math.PI * w) ** 1.3; cam.position.y = Math.max(cam.position.y, height(cam.position.x, cam.position.z) + Math.min(1, .2 + (1 - w) * 9));
+    cam.position.lerpVectors(now.eye, next.eye, w);
+    if (next.putt) { // si arriva dalla parte del putt girando attorno alla palla, senza passarle sopra
+      const gx = next.a[0], gz = next.a[1], x0 = now.eye.x - gx, z0 = now.eye.z - gz, a0 = Math.atan2(z0, x0), d = Math.atan2(next.off.z, next.off.x) - a0, a = a0 + Math.atan2(Math.sin(d), Math.cos(d)) * ease(late, .3, 1), far = Math.hypot(x0, z0) * (1 - w) + Math.hypot(next.off.x, next.off.z) * w;
+      cam.position.x = gx + Math.cos(a) * far; cam.position.z = gz + Math.sin(a) * far;
+    }
+    cam.position.y += Math.min(16, now.dist * .075) * Math.sin(Math.PI * w) ** 1.3; cam.position.y = Math.max(cam.position.y, height(cam.position.x, cam.position.z) + Math.min(1, .2 + (1 - w) * 9));
     const follow = ball.p.clone(), flat = Math.hypot(follow.x - cam.position.x, follow.z - cam.position.z); follow.y = Math.min(follow.y, cam.position.y + flat * .3);
     look = now.look.clone().lerp(follow, ease(k, 0, i ? .1 : .2)).lerp(next.look, ease(late, .72, 1));
     if (!next.putt) { // prima del colpo successivo la ripresa scende sulla palla, poi torna dal giocatore
@@ -525,10 +538,10 @@ function lawn([cx0, cz0], radius, count, tall, to = [cx0, cz0], green = false) {
   const mat = new THREE.MeshStandardMaterial({side: THREE.DoubleSide, vertexColors: true, roughness: .7, envMapIntensity: .6}); mat.customProgramCacheKey = () => 'lawn'; mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); };
   const m = new THREE.InstancedMesh(g, mat, count), o = new THREE.Object3D(), c = new THREE.Color();
   for (let i = 0; i < count; i++) { let a = rnd() * 6.283, d = radius * rnd() ** .8, bx = cx0, bz = cz0; if (tl) { const q = rnd(); if (rnd() < share) { a = Math.atan2(tz, tx) + (rnd() < .5 ? 1 : -1) * Math.PI / 2; bx += tx * q; bz += tz * q; } else if (q < .5) { bx = to[0]; bz = to[1]; } }
-    const x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d, l = tall * (.6 + rnd() * .7) * (1 - .85 * (d / radius) ** 1.5); o.position.set(x, ground(x, z), z); o.rotation.set((rnd() - .5) * .7, rnd() * 6.283, (rnd() - .5) * .7); o.scale.set(tall * (.075 + rnd() * .06), l, l * (.5 + rnd() * .9)); o.updateMatrix(); if (Math.hypot(x - pin[0], z - pin[1]) < CUP + .002) o.matrix.makeScale(0, 0, 0); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.setRGB(.06, .145, .036).multiplyScalar(1.15 + rnd() * .7).lerp(new THREE.Color(.13, .17, .05), rnd() * .35).lerp(new THREE.Color(.13, .3, .062), Math.min(1, d / radius) ** (green ? .25 : .55) * .9)); if (green) { const s1 = x * fwd[0] + z * fwd[1], s2 = -x * fwd[1] + z * fwd[0], b = Math.sin((s1 * .94 + s2 * .34) * 5.6); m.setColorAt(i, c.multiplyScalar(b > 0 ? 1.04 : .93)); } }
+    const x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d, l = tall * (.6 + rnd() * .7) * (1 - .85 * (d / radius) ** 1.5); o.position.set(x, ground(x, z), z); o.rotation.set((rnd() - .5) * .7, rnd() * 6.283, (rnd() - .5) * .7); o.scale.set(tall * (.075 + rnd() * .06), l, l * (.5 + rnd() * .9)); o.updateMatrix(); if (Math.hypot(x - pin[0], z - pin[1]) < CUP + .002) o.matrix.makeScale(0, 0, 0); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.setRGB(.06, .145, .036).multiplyScalar(1.15 + rnd() * .7).lerp(new THREE.Color(.13, .17, .05), rnd() * .35).lerp(new THREE.Color(.13, .3, .062), Math.min(1, d / radius) ** (green ? .25 : .55) * .9)); if (green) { const s1 = x * fwd[0] + z * fwd[1], s2 = -x * fwd[1] + z * fwd[0], b = Math.sin((s1 * CUTS[0] + s2 * CUTS[1]) * 5.6); m.setColorAt(i, c.multiplyScalar(b > 0 ? 1.04 : .93)); } }
   m.receiveShadow = true; m.frustumCulled = false; near.add(m); lawns.push({m, count, at: V(to[0], ground(...to), to[1]), from: green ? 9 : .5, till: green ? 17 : 4.5});
 }
-lawn(START, 1.9, 240000, .021); if (PLAY) { for (const s of strokes.slice(1)) if (!s.putt) lawn(s.a, 1.5, 150000, .014); lawn(strokes.find(s => s.putt)?.a ?? pin, 1.5, 800000, .0062, pin, true); }
+lawn(START, 1.9, 240000, .021); if (PLAY) { for (const s of strokes.slice(1)) if (!s.putt) lawn(s.a, 1.5, 150000, .014); const p1 = strokes.find(s => s.putt); lawn(p1?.a ?? pin, 1.5, Math.round(Math.min(1.1, .45 + .06 * (p1?.dist ?? 6)) * 1e6), .0062, pin, true); }
 const TRAIL = 72, tail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false}));
 { const idx = []; for (let i = 0; i < TRAIL - 1; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } tail.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 6), 3)); tail.geometry.setIndex(idx); tail.frustumCulled = false; near.add(tail); }
 function showBall(s, ball) {

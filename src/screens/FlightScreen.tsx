@@ -1,10 +1,9 @@
 import {Page, TextStyle, TextView} from '@wearables-ui-toolkit/mrbd';
 import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {useNavigate} from 'react-router-dom';
-import type {Hole, LatLon} from '../course/course';
+import {strokeIndex, type Hole, type LatLon} from '../course/course';
 import {move, holePlan, pointAt, type Plan} from '../course/plan';
 import {centroid, toXY} from '../gps/geo';
-import {TEE_NAME} from '../settings';
 import {useApp} from '../state';
 import {cameraAt, project, type Spot, type Track} from './flight';
 import {isPhone} from './device';
@@ -86,7 +85,7 @@ function story(plan: Plan, track: Track, time: number, hole: Hole, sand: boolean
   const i = list.findIndex(s => time < s.t1 + 0.35), g = plan.green;
   if (i < 0) return sand && time > (track.finale ?? 0) + 0.9 ? ['Sei in bunker? Rastrella', 'prima di uscire, per chi viene dopo'] : [`In buca in ${list.length}`, RESULT[list.length - hole.par] ?? ''];
   const s = list[i];
-  if (s.putt) return [list[i + 1]?.putt ? `Primo putt · ${s.metres} m` : 'Secondo putt', hole.rise ? `green rialzato di circa ${hole.rise} m` : `green profondo ${g.depth} m, largo ${g.width} m`];
+  if (s.putt) return [list[i + 1]?.putt ? `Primo putt · ${s.metres} m` : list[i - 1]?.putt ? 'Secondo putt' : `Putt per il birdie · ${s.metres} m`, hole.rise ? `green rialzato di circa ${hole.rise} m` : `green profondo ${g.depth} m, largo ${g.width} m`];
   const title = `${i + 1}° colpo: ${s.club} · ${s.metres} m`;
   if (i) return [title, list[i + 1].putt ? 'al centro del green' : 'per avvicinarti al green'];
   if (plan.club && plan.club.name === s.club && hole.par > 3 && Math.abs((plan.club.metres ?? 0) - s.metres) > 5) return [title, `esempio: il tuo ${s.club} fa ${plan.club.metres} m`];
@@ -153,7 +152,7 @@ export function FlightScreen({perfect = false}: {perfect?: boolean}) {
           {track && playing && state !== 'end' && <Overlay hole={hole} plan={plan} from={start} track={track} time={time} />}
         </div>
         {phone && <button type="button" className="ph-small ph-close" onClick={leave}>Chiudi</button>}
-        <div className="flight-title"><TextView as="p" textStyle={TextStyle.BODY2_EMPHASIZED}>{`${holeName(hole)} · Par ${hole.par} · ${hole.lengths[settings.tee]} m ${TEE_NAME[settings.tee].toLowerCase()}`}</TextView></div>
+        <div className="flight-title"><TextView as="p" textStyle={TextStyle.BODY2_EMPHASIZED}>{`${holeName(hole)} · Par ${hole.par} · Hcp ${strokeIndex(hole, settings.order)} · ${hole.lengths[settings.tee]} m`}</TextView></div>
         <div className="flight-info">
           <TextView as="p" role="status" textStyle={TextStyle.BODY2_EMPHASIZED}>{first}</TextView>
           <TextView as="p" textStyle={TextStyle.BODY2}>{second}</TextView>
