@@ -1,24 +1,30 @@
-import {Button, ButtonRail, Page} from '@wearables-ui-toolkit/mrbd';
+import {Page} from '@wearables-ui-toolkit/mrbd';
+import {useCallback, useEffect, useRef} from 'react';
+import {useNavigate} from 'react-router-dom';
 import {useApp} from '../state';
-import {HoleMap} from './HoleMap';
-import {holeName} from './HoleScreen';
+import {GreenMap, HoleMap} from './HoleMap';
 import {useShot} from './useShot';
 
+/** Solo il disegno, a tutto schermo. Si torna alle informazioni con Invio, un tocco o Indietro. */
 export function MapScreen() {
-  const {hole, previous, next, goTo} = useApp();
-  const {me, distances, trusted, status} = useShot();
-  const metadata = trusted && distances ? `${Math.round(distances.centre)} m` : status;
+  const {hole} = useApp();
+  const {me, trusted, close} = useShot();
+  const navigate = useNavigate();
+  const left = useRef(false);
+  const leave = useCallback(() => {
+    if (left.current) return;
+    left.current = true;
+    navigate(-1);
+  }, [navigate]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.repeat) leave(); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [leave]);
+  const Drawing = close ? GreenMap : HoleMap;
   return (
-    <Page headerText={holeName(hole)} headerMetadata={metadata}>
-      <div className="action-page-shell">
-        <HoleMap hole={hole} me={me} trusted={trusted} aspect={1.4} />
-        <div className="action-dock">
-          <ButtonRail>
-            <Button title="Dopo" disabled={!next} onClick={() => next && goTo(next)} />
-            <Button title="Prima" disabled={!previous} onClick={() => previous && goTo(previous)} />
-          </ButtonRail>
-        </div>
-      </div>
+    <Page showHeader={false} enableSystemBarInset={false}>
+      <div className="full" onClick={leave}><Drawing hole={hole} me={me} trusted={trusted} /></div>
     </Page>
   );
 }

@@ -3,7 +3,7 @@ import {useNavigate} from 'react-router-dom';
 import type {Advice} from '../bag/advice';
 import {NINE_NAME, strokeIndex, type Hole} from '../course/course';
 import {useApp} from '../state';
-import {HoleMap} from './HoleMap';
+import {GreenMap, HoleMap} from './HoleMap';
 import {useShot, type Shot} from './useShot';
 
 export const holeName = (h: Hole) => `${NINE_NAME[h.nine]} ${h.n}`;
@@ -42,12 +42,14 @@ export function HoleScreen() {
   const [first, act] = gps.state === 'off' ? ['Attiva GPS', gps.start]
     : idle ? ['Riprova', gps.start]
     : shot.advice?.kind === 'empty' ? ['Sacca', () => navigate('/sacca')]
-    : ['Mappa', () => navigate('/mappa')];
+    : ['Solo buca', () => navigate('/mappa')];
+  const view = shot.close ? 'near' : shot.playing ? 'play' : 'intro';
   return (
     <Page headerText={holeName(hole)} headerMetadata={facts[0]}>
       <div className="action-page-shell">
-        <div className={shot.playing ? 'play' : 'intro'} data-view={shot.playing ? 'play' : 'intro'}>
-          {!shot.playing && <HoleMap hole={hole} me={shot.me} trusted={shot.trusted} aspect={0.62} />}
+        <div className={view} data-view={view}>
+          {!shot.playing && <HoleMap hole={hole} me={shot.me} trusted={shot.trusted} />}
+          {shot.close && <GreenMap hole={hole} me={shot.me} trusted={shot.trusted} />}
           <div className="facts">
             {!shot.playing && <TextView as="p" textStyle={TextStyle.BODY2_EMPHASIZED}>{facts.slice(1).join(' · ')}</TextView>}
             <Distance shot={shot} />

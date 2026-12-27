@@ -1,0 +1,16 @@
+/* Telefono. Gli occhiali sono 600 × 600 e non rientrano in queste regole. */
+@media (max-width: 599px), (max-height: 500px) {
+  .action-dock [class*='buttonRail___'] { block-size: auto; }
+  .action-dock [class*='buttonRailInner'] { flex-wrap: wrap; justify-content: center; inline-size: 100%; padding-inline: 0; transform: none !important; }
+  .action-dock [class*='fadingEdge'] { display: none; }
+  .action-dock { zoom: 0.7; padding-block-end: max(var(--uit-spacing-xsmall), env(safe-area-inset-bottom)); }
+}
+@media (max-width: 599px) and (orientation: portrait) {
+  .intro, .near { padding-block-start: 3.25rem; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  .intro .facts, .near .facts { gap: var(--uit-spacing-xsmall); text-align: center; }
+}
+@media (max-height: 500px) {
+  .action-page-shell { grid-template-rows: 1fr; grid-template-columns: minmax(0, 1fr) 10rem; }
+  .action-dock { align-content: center; }
+  .facts, .club { gap: var(--uit-spacing-xsmall); padding-block-start: 2rem; }
+}

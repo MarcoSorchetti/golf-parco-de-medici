@@ -1,12 +1,25 @@
 import {App} from '@wearables-ui-toolkit/mrbd';
 import {ReactRouterNavigationProvider, ReactRouterPageTransition} from '@wearables-ui-toolkit/mrbd/react-router';
-import {BrowserRouter, Route, Routes} from 'react-router-dom';
+import {useCallback, useState, type ReactNode} from 'react';
+import {BrowserRouter, Route, Routes, useNavigate} from 'react-router-dom';
 import {HoleScreen} from './screens/HoleScreen';
 import {MapScreen} from './screens/MapScreen';
 import {OrderScreen, TeeScreen} from './screens/ChoiceScreens';
 import {DataScreen} from './screens/DataScreen';
 import {BagScreen, ClubScreen, MenuScreen} from './screens/MenuScreens';
+import {IntroVideo, videoDue} from './screens/IntroVideo';
 import {StateProvider} from './state';
+
+function Opening({children}: {children: ReactNode}) {
+  const [playing, setPlaying] = useState(videoDue);
+  const done = useCallback(() => setPlaying(false), []);
+  return playing ? <IntroVideo onDone={done} /> : children;
+}
+function VideoScreen() {
+  const navigate = useNavigate();
+  const done = useCallback(() => navigate(-1), [navigate]);
+  return <IntroVideo onDone={done} />;
+}
 
 export default function Root() {
   return (
@@ -14,7 +27,7 @@ export default function Root() {
       <ReactRouterNavigationProvider>
         <App>
           <StateProvider>
-            <ReactRouterPageTransition>
+            <Opening><ReactRouterPageTransition>
               {({location}) => (
                 <Routes location={location}>
                   <Route path="/mappa" element={<MapScreen />} />
@@ -24,10 +37,11 @@ export default function Root() {
                   <Route path="/sacca" element={<BagScreen />} />
                   <Route path="/sacca/:id" element={<ClubScreen />} />
                   <Route path="/dati" element={<DataScreen />} />
+                  <Route path="/video" element={<VideoScreen />} />
                   <Route path="*" element={<HoleScreen />} />
                 </Routes>
               )}
-            </ReactRouterPageTransition>
+            </ReactRouterPageTransition></Opening>
           </StateProvider>
         </App>
       </ReactRouterNavigationProvider>

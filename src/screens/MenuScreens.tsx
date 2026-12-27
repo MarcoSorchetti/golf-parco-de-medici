@@ -13,6 +13,7 @@ export function MenuScreen() {
         <ListItem title="Sacca" subtitle="Distanze dei bastoni" onClick={() => navigate('/sacca')} />
         <ListItem title="Tee di partenza" subtitle={TEE_NAME[settings.tee]} onClick={() => navigate('/tee')} />
         <ListItem title="Ordine di gioco" subtitle={ORDERS.find(o => o[0] === settings.order)![1]} onClick={() => navigate('/ordine')} />
+        <ListItem title="Video" subtitle="Presentazione del campo" onClick={() => navigate('/video')} />
         <ListItem title="Dati campo" subtitle="Fonti e licenza" onClick={() => navigate('/dati')} />
       </VerticalList>
     </Page>

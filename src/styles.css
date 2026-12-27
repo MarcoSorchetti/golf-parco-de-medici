@@ -41,12 +41,17 @@ body {
 }
 
 .action-page-shell { block-size: 100%; }
-.intro, .play {
+.intro, .play, .near {
   min-block-size: 0;
   min-inline-size: 0;
   padding-inline: var(--uit-spacing-large);
 }
 .intro { display: grid; grid-template-columns: 2fr 3fr; gap: var(--uit-spacing-large); }
+.near { display: grid; grid-template-columns: 5fr 7fr; gap: var(--uit-spacing-large); }
+.intro-video { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.intro-skip { position: absolute; inset-inline: 0; inset-block-end: var(--uit-spacing-large); display: grid; justify-items: center; }
+.full { block-size: 100%; }
+.map-centre { stroke: #000; stroke-width: 3; }
 .play { display: grid; justify-items: center; text-align: center; }
 .facts, .club {
   display: flex;

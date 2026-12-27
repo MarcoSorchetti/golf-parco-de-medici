@@ -2,6 +2,7 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import Root from './App';
 import './styles.css';
+import './phone.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root mount element');
