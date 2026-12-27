@@ -3,6 +3,7 @@ import {useNavigate} from 'react-router-dom';
 import type {Advice} from '../bag/advice';
 import {NINE_NAME, strokeIndex, type Hole} from '../course/course';
 import {useApp} from '../state';
+import {isPhone as roomy} from './device';
 import {GreenMap, HoleMap} from './HoleMap';
 import type {Hazard} from '../course/hazards';
 import {useShot, type Shot} from './useShot';
@@ -45,8 +46,6 @@ function Distance({shot}: {shot: Shot}) {
     </div>
   );
 }
-/** Gli occhiali sono 600 × 600: ogni altro schermo ha spazio per tenere sempre la mappa. */
-const roomy = () => window.innerWidth !== 600 || window.innerHeight !== 600;
 
 export function HoleScreen() {
   const {hole, previous, next, goTo, settings, gps} = useApp();
@@ -57,7 +56,7 @@ export function HoleScreen() {
   const [first, act] = gps.state === 'off' ? ['Attiva GPS', gps.start]
     : idle ? ['Riprova', gps.start]
     : shot.advice?.kind === 'empty' ? ['Sacca', () => navigate('/sacca')]
-    : ['Vedi buca', () => navigate(shot.playing ? '/mappa' : '/volo')];
+    : ['Vedi buca', () => navigate(shot.playing || roomy() ? '/mappa' : '/volo')];
   const view = shot.close ? 'near' : shot.playing && !roomy() ? 'play' : 'intro';
   return (
     <Page headerText={holeName(hole)} headerMetadata={view === 'intro' ? facts.join(' · ') : facts[0]}>
@@ -77,7 +76,7 @@ export function HoleScreen() {
             <Button title={first} onClick={act} />
             <Button title="Dopo" disabled={!next} onClick={() => next && goTo(next)} />
             <Button title="Prima" disabled={!previous} onClick={() => previous && goTo(previous)} />
-            <Button title="Menu" onClick={() => navigate('/menu')} />
+            {roomy() ? <Button title="Video" ariaLabel="Torna ai video della buca" onClick={() => navigate('/scheda', {replace: true})} /> : <Button title="Menu" onClick={() => navigate('/menu')} />}
           </ButtonRail>
         </div>
       </div>

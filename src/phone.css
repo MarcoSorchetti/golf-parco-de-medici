@@ -38,3 +38,42 @@
   .intro, .near { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; padding-block-start: 4.75rem; }
   .intro .facts, .near .facts { gap: var(--uit-spacing-small); text-align: center; }
 }
+
+/* Menu iniziale, scheda della buca e lettore video: solo telefono. */
+.ph { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #0b110d; color: #fff; font-family: inherit; padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+.ph h1 { margin: 0; font-size: 1.6rem; line-height: 1.2; }
+.ph button, .ph-up button, .flight button { font: inherit; color: #fff; cursor: pointer; border: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ph button:active, .flight button:active { opacity: 0.7; }
+.ph button:disabled { opacity: 0.3; }
+.ph-head, .ph-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.ph-nav > span { display: flex; gap: 0.5rem; }
+.ph .ph-small, .flight .ph-small { min-block-size: 2.75rem; min-inline-size: 2.75rem; padding: 0 0.9rem; border-radius: 1.4rem; background: #26302a; font-size: 1rem; }
+.ph .ph-back, .ph-up .ph-back { min-block-size: 2.75rem; padding: 0 0.9rem 0 0.2rem; background: none; font-size: 1.05rem; font-weight: 600; color: #8fe39c; }
+.ph-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; margin-block-start: 1rem; padding: 0.25rem; border-radius: 1rem; background: #1b241e; }
+.ph .ph-tabs button { min-block-size: 2.75rem; border-radius: 0.8rem; background: none; font-size: 1.1rem; font-weight: 700; }
+.ph .ph-tabs button[aria-pressed='true'] { background: #2f8f46; }
+.ph-note { margin: 0.7rem 0; color: #b9c6bc; font-size: 1rem; }
+.ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.6rem; }
+.ph .ph-card { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; aspect-ratio: 1; padding: 0.55rem 0.65rem; border-radius: 1rem; background: #26302a center / cover; font-size: 0.85rem; line-height: 1.25; text-shadow: 0 1px 4px #000; }
+.ph-card strong { font-size: 1.9rem; line-height: 1; }
+.ph-hole { display: grid; gap: 1rem; margin-block-start: 0.5rem; }
+.ph .ph-poster { inline-size: 100%; block-size: min(38vh, 100vw); border-radius: 1.2rem; background: #26302a center 65% / cover; }
+.ph-poster span { display: inline-grid; place-items: center; inline-size: 4rem; block-size: 4rem; padding-inline-start: 0.3rem; border-radius: 50%; background: #000a; font-size: 1.6rem; }
+.ph-body { display: grid; gap: 0.6rem; align-content: center; }
+.ph-body .ph-note { margin: 0 0 0.3rem; }
+.ph .ph-main, .flight .ph-main { min-block-size: 3.25rem; padding: 0 1.2rem; border-radius: 1rem; background: #2f8f46; font-size: 1.1rem; font-weight: 700; }
+.ph .ph-plain, .flight .ph-plain { background: #26302a; }
+.ph-up { position: fixed; z-index: 5; inset-block-start: env(safe-area-inset-top); inset-inline-start: calc(0.6rem + env(safe-area-inset-left)); }
+.ph-wait { position: absolute; inset-inline: 0; inset-block-start: 45%; margin: 0; text-align: center; font-size: 1.1rem; text-shadow: 0 0 8px #000; }
+.ph-over { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; background: #0008; text-align: center; }
+.flight .ph-close { position: absolute; z-index: 3; inset-block-start: calc(0.6rem + env(safe-area-inset-top)); inset-inline-end: calc(0.6rem + env(safe-area-inset-right)); }
+@media (min-width: 560px) and (orientation: landscape) {
+  .ph-hole { grid-template-columns: 1fr 1fr; }
+  .ph .ph-poster { block-size: min(70vh, 50vw); }
+}
+@media (min-width: 700px) { .ph-grid { grid-template-columns: repeat(5, 1fr); } }
+@media (hover: none) { .ph button:focus, .flight button:focus { outline: none; box-shadow: none; } }
+@media (max-width: 599px) and (orientation: portrait) {
+  .flight-title { inset-block-start: calc(1.4rem + env(safe-area-inset-top)); inset-inline: 1rem 6rem; text-align: start; zoom: 0.72; }
+  .flight-info { zoom: 0.8; inset-block-end: calc(1rem + env(safe-area-inset-bottom)); padding-inline: 0.5rem; }
+}

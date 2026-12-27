@@ -3,15 +3,16 @@ import {useNavigate, useParams} from 'react-router-dom';
 import {MAX_METRES, MIN_METRES, parseMetres, setMetres} from '../bag/bag';
 import {ORDERS, TEE_NAME} from '../settings';
 import {useApp} from '../state';
+import {isPhone} from './device';
 
 export function MenuScreen() {
   const {settings} = useApp();
   const navigate = useNavigate();
   return (
-    <Page headerText="Menu" enableSystemBarInset={false}>
+    <Page headerText={isPhone() ? 'Impostazioni' : 'Menu'} enableSystemBarInset={false}>
       <VerticalList insetForHeader ariaLabel="Menu">
-        <ListItem title="Gioca la buca perfetta" subtitle="Colpo per colpo, fino in buca" onClick={() => navigate('/perfetta')} />
-        <ListItem title="Presentazione della buca" subtitle="Dal tee al green, con le distanze" onClick={() => navigate('/volo')} />
+        {!isPhone() && <ListItem title="Gioca la buca perfetta" subtitle="Colpo per colpo, fino in buca" onClick={() => navigate('/perfetta')} />}
+        {!isPhone() && <ListItem title="Presentazione della buca" subtitle="Dal tee al green, con le distanze" onClick={() => navigate('/volo')} />}
         <ListItem title="Sacca" subtitle="Distanze dei bastoni" onClick={() => navigate('/sacca')} />
         <ListItem title="Tee di partenza" subtitle={TEE_NAME[settings.tee]} onClick={() => navigate('/tee')} />
         <ListItem title="Ordine di gioco" subtitle={ORDERS.find(o => o[0] === settings.order)![1]} onClick={() => navigate('/ordine')} />

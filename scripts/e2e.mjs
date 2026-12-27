@@ -8,7 +8,7 @@ const server = await preview({preview: {port: 4199, host: '127.0.0.1'}});
 const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch({args: ['--enable-spatial-navigation']});
 const ok = (name, cond, extra = '') => { console.log(cond ? 'PASS' : 'FAIL', name, cond ? '' : extra); if (!cond) process.exitCode = 1; };
-setTimeout(() => { console.log("FAIL tempo scaduto"); process.exit(1); }, 100_000).unref();
+setTimeout(() => { console.log("FAIL tempo scaduto"); process.exit(1); }, 115_000).unref();
 const at = (p, accuracy = 6) => ({latitude: p[0], longitude: p[1], accuracy});
 const blu4 = holes.find(h => h.nine === 'blu' && h.n === 4).line;
 const near = m => { const a = blu4.at(-2), b = blu4.at(-1), d = Math.hypot((b[0] - a[0]) * 111195, (b[1] - a[1]) * 111195 * Math.cos(b[0] * Math.PI / 180)); return mix(b, a, m / d); };
@@ -87,11 +87,19 @@ const denied = await (await browser.newContext({viewport: {width: 600, height: 6
 await denied.goto(url); await denied.waitForTimeout(700); await denied.getByText('Salta').first().click(); await denied.waitForTimeout(700); await denied.getByText('Attiva GPS').first().click(); await denied.waitForTimeout(900);
 ok('permesso negato', /Permesso GPS negato/.test(await denied.innerText('body')) && /Riprova/.test(await denied.innerText('body')), await denied.innerText('body'));
 const phone = await (await browser.newContext({viewport: {width: 390, height: 763}, hasTouch: true, isMobile: true, permissions: ['geolocation'], geolocation: at(holes[0].line[0])})).newPage();
-await phone.goto(url); await phone.waitForTimeout(700); await phone.getByText('Salta').first().tap(); await phone.waitForTimeout(600); await phone.getByText('Attiva GPS').first().tap(); await phone.waitForTimeout(900);
+await phone.goto(url); await phone.waitForTimeout(700); await phone.getByText('Salta').first().tap(); await phone.waitForTimeout(600);
+ok('telefono: si apre il menu con le nove buche', await phone.locator('.ph-card').count() === 9); await phone.screenshot({path: `${shots}16-telefono-menu.png`});
+await phone.getByRole('button', {name: 'Bianco'}).tap(); await phone.waitForTimeout(200); await phone.getByRole('button', {name: /^Buca 7,/}).tap(); await phone.waitForTimeout(700); ok('telefono: scheda di Bianco 7', /Bianco 7/.test(await phone.innerText('.ph-body')));
+await phone.locator('.ph-back').tap(); await phone.waitForTimeout(600); await phone.getByRole('button', {name: 'Blu'}).tap(); await phone.waitForTimeout(200); await phone.getByRole('button', {name: /^Buca 1,/}).tap(); await phone.waitForTimeout(700);
+await phone.getByRole('button', {name: 'Presentazione della buca'}).tap(); await phone.waitForTimeout(3400); ok('telefono: senza GPS il video parte con le scritte', /volo/.test(phone.url()) && /Driver · 220 m/.test(await phone.innerText('body')) && await phone.locator('.flight-tag').count() > 0, await phone.innerText('body'));
+await phone.touchscreen.tap(200, 300); await phone.waitForTimeout(400); ok('telefono: un tocco non chiude il video', /volo/.test(phone.url()), phone.url());
+await phone.evaluate(() => { const v = document.querySelector('video'); v.currentTime = v.duration - 0.2; }); await phone.getByRole('button', {name: 'Rivedi'}).waitFor({timeout: 8000}); await phone.getByRole('button', {name: 'Gioca la buca perfetta'}).tap(); await phone.waitForTimeout(2500); ok('telefono: poi la buca perfetta', /perfetta/.test(phone.url()) && /1° colpo/.test(await phone.innerText('body')), phone.url());
+await phone.getByRole('button', {name: 'Chiudi'}).tap(); await phone.waitForTimeout(600); await phone.getByRole('button', {name: 'Mappa e distanze'}).tap(); await phone.waitForTimeout(700); await phone.getByText('Attiva GPS').first().tap(); await phone.waitForTimeout(900);
 const boxes = await phone.evaluate(() => [...document.querySelectorAll('.action-dock [class*=Button-module__button_]')].map(e => e.getBoundingClientRect()).map(r => [r.left, r.right, r.top + r.height / 2, r.bottom]));
 ok('telefono: quattro pulsanti interi su una riga', boxes.length === 4 && boxes.every(b => b[0] >= 0 && b[1] <= 390 && b[3] <= 763 && Math.abs(b[2] - boxes[0][2]) < 4), JSON.stringify(boxes)); await phone.screenshot({path: `${shots}12-telefono.png`});
-await phone.getByText('Vedi buca').first().tap(); await phone.waitForTimeout(3400); ok('telefono: il volo parte con le scritte', /volo/.test(phone.url()) && /Driver · 220 m/.test(await phone.innerText('body')) && await phone.locator('.flight-tag').count() > 0, await phone.innerText('body')); await phone.touchscreen.tap(200, 300); await phone.waitForTimeout(700); ok('telefono: solo buca', /mappa/.test(phone.url()) && !/[a-z]/i.test(await phone.innerText('body')), await phone.innerText('body'));
+await phone.getByText('Vedi buca').first().tap(); await phone.waitForTimeout(700); ok('telefono: solo buca', /mappa/.test(phone.url()) && !/[a-z]/i.test(await phone.innerText('body')), await phone.innerText('body'));
 await phone.touchscreen.tap(200, 400); await phone.waitForTimeout(700); ok('telefono: un tocco riporta le informazioni', /Driver · 220 m/.test(await phone.innerText('body')), phone.url());
+const slow = await (await browser.newContext({viewport: {width: 390, height: 763}, hasTouch: true, isMobile: true})).newPage(); await slow.route('**/voli/*.mp4', async q => { await new Promise(z => setTimeout(z, 9500)); await q.continue(); }); await slow.addInitScript(() => localStorage.setItem('golf-medici.video.v1', new Date().toDateString())); await slow.goto(url + 'volo'); await slow.waitForTimeout(9000); ok('telefono: con la rete lenta il video aspetta', /volo/.test(slow.url()) && /Carico il video/.test(await slow.innerText('body')), slow.url());
 // iPhone Duo: chiuso, chiuso girato, aperto, aperto girato (misure WebKit per Safari 27.1)
 for (const [width, height] of [[382, 618], [618, 382], [951, 620], [620, 951]]) {
   await phone.setViewportSize({width, height}); await phone.waitForTimeout(500);

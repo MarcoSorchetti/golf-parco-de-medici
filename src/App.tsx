@@ -10,11 +10,19 @@ import {DataScreen} from './screens/DataScreen';
 import {BagScreen, ClubScreen, MenuScreen} from './screens/MenuScreens';
 import {IntroVideo, videoDue} from './screens/IntroVideo';
 import {StateProvider} from './state';
+import {isPhone} from './screens/device';
+import {BackLink, PhoneHole, PhoneHome} from './screens/PhoneScreens';
 
 function Opening({children}: {children: ReactNode}) {
   const [playing, setPlaying] = useState(videoDue);
   const done = useCallback(() => setPlaying(false), []);
   return playing ? <IntroVideo onDone={done} /> : children;
+}
+/** Sul telefono le pagine di servizio hanno sempre un ritorno visibile. */
+const UP: [RegExp, string, string][] = [[/^\/menu/, '/', 'Buche'], [/^\/sacca\/./, '/sacca', 'Sacca'], [/^\/(tee|ordine|sacca|dati)/, '/menu', 'Impostazioni']];
+function PhoneBack({path}: {path: string}) {
+  const up = isPhone() && UP.find(u => u[0].test(path));
+  return up ? <div className="ph-up"><BackLink to={up[1]} label={up[2]} /></div> : null;
 }
 function VideoScreen() {
   const navigate = useNavigate();
@@ -29,7 +37,7 @@ export default function Root() {
         <App>
           <StateProvider>
             <Opening><ReactRouterPageTransition>
-              {({location}) => (
+              {({location}) => (<>
                 <Routes location={location}>
                   <Route path="/mappa" element={<MapScreen />} />
                   <Route path="/volo" element={<FlightScreen key="volo" />} />
@@ -41,9 +49,12 @@ export default function Root() {
                   <Route path="/sacca/:id" element={<ClubScreen />} />
                   <Route path="/dati" element={<DataScreen />} />
                   <Route path="/video" element={<VideoScreen />} />
-                  <Route path="*" element={<HoleScreen />} />
+                  <Route path="/scheda" element={<PhoneHole />} />
+                  <Route path="/buca" element={<HoleScreen />} />
+                  <Route path="*" element={isPhone() ? <PhoneHome /> : <HoleScreen />} />
                 </Routes>
-              )}
+                <PhoneBack path={location.pathname} />
+              </>)}
             </ReactRouterPageTransition></Opening>
           </StateProvider>
         </App>

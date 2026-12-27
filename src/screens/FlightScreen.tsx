@@ -7,6 +7,8 @@ import {centroid, toXY} from '../gps/geo';
 import {TEE_NAME} from '../settings';
 import {useApp} from '../state';
 import {cameraAt, project, type Spot, type Track} from './flight';
+import {isPhone} from './device';
+import {poster} from './PhoneScreens';
 import {ownShapes} from '../course/own';
 import {holeName} from './HoleScreen';
 import {useShot} from './useShot';
@@ -105,7 +107,17 @@ export function FlightScreen({perfect = false}: {perfect?: boolean}) {
   const [start] = useState(from), plan = useMemo(() => holePlan(hole, start, bag), [hole, start, bag]);
   const video = useRef<HTMLVideoElement>(null), gone = useRef(false), base = `${import.meta.env.BASE_URL}voli/${hole.nine}-${hole.n}${perfect ? '-perfetta' : ''}`;
   const [track, setTrack] = useState<Track | null>(null), [time, setTime] = useState(0), [playing, setPlaying] = useState(false);
-  const leave = useCallback(() => { if (!gone.current) { gone.current = true; navigate('/mappa', {replace: true}); } }, [navigate]);
+  // Sul telefono il video non si chiude mai da solo: aspetta la rete, e se il telefono blocca l'avvio automatico si tocca per partire.
+  const [phone] = useState(isPhone), [state, setState] = useState<'load' | 'tap' | 'error' | 'end' | null>('load');
+  const leave = useCallback(() => { if (!gone.current) { gone.current = true; navigate(phone ? '/scheda' : '/mappa', {replace: true}); } }, [navigate, phone]);
+  const play = useCallback((again = false) => {
+    const v = video.current;
+    if (!v) return;
+    if (again) v.load();
+    v.muted = true; v.setAttribute('muted', '');
+    v.play().catch((e: Error) => { if (e.name === 'NotAllowedError') setState('tap'); });
+  }, []);
+  useEffect(() => { if (phone) play(); }, [phone, play]);
   useEffect(() => {
     let alive = true;
     fetch(`${base}.json`).then(r => (r.ok ? r.json() : Promise.reject(new Error()))).then((t: Track) => { if (alive) setTrack(t); }).catch(() => { /* il volo resta senza scritte */ });
@@ -117,23 +129,30 @@ export function FlightScreen({perfect = false}: {perfect?: boolean}) {
     return () => window.removeEventListener('keydown', key);
   }, [leave]);
   useEffect(() => {
-    const limit = setTimeout(leave, playing ? 60_000 : 8000);
+    const limit = phone ? 0 : setTimeout(leave, playing ? 60_000 : 8000);
     let frame = 0;
     const tick = () => { if (video.current) setTime(video.current.currentTime); frame = requestAnimationFrame(tick); };
     if (playing) tick();
     return () => { clearTimeout(limit); cancelAnimationFrame(frame); };
-  }, [playing, leave]);
+  }, [playing, leave, phone]);
   const bunkers = useMemo(() => ownShapes(hole).bunkers.length > 0, [hole]), sand = track?.rake ?? bunkers;
   const sharp = window.innerWidth * window.devicePixelRatio > 700 ? '-hd' : '';
   const lead = track?.start ? 2 : 0; // la presentazione comincia dopo il primo piano della palla
   const [first, second] = (track && story(plan, track, time, hole, sand)) ?? info(plan, Math.max(0, time - lead) / ((track?.dur ?? 9) - lead), hole.rise, sand);
   return (
     <Page showHeader={false} enableSystemBarInset={false}>
-      <div className="flight" onClick={leave}>
+      <div className="flight" onClick={phone ? undefined : leave}>
         <div className="flight-stage">
-          <video ref={video} src={`${base}${sharp}.mp4`} autoPlay muted playsInline aria-label={perfect ? 'Buca perfetta' : 'Presentazione della buca'} onPlaying={() => setPlaying(true)} onError={leave} onEnded={() => setTimeout(leave, 2500)} />
-          {track && playing && <Overlay hole={hole} plan={plan} from={start} track={track} time={time} />}
+          <video ref={video} src={`${base}${sharp}.mp4`} autoPlay muted playsInline aria-label={perfect ? 'Buca perfetta' : 'Presentazione della buca'} poster={phone ? poster(hole) : undefined} onPlaying={() => { setPlaying(true); setState(null); }} onWaiting={() => setState('load')} onError={phone ? () => setState('error') : leave} onEnded={phone ? () => setState('end') : () => setTimeout(leave, 2500)} />
+          {phone && state === 'load' && <p className="ph-wait" role="status">Carico il video…</p>}
+          {phone && state && state !== 'load' && <div className="ph-over">
+            {state === 'error' && <p>Il video non si carica. Controlla la rete.</p>}
+            <button type="button" className="ph-main" onClick={() => { if (state === 'error') setState('load'); play(state === 'error'); }}>{state === 'tap' ? '▶ Avvia il video' : state === 'error' ? 'Riprova' : 'Rivedi'}</button>
+            {state === 'end' && <button type="button" className="ph-main ph-plain" onClick={() => { gone.current = true; navigate(perfect ? '/volo' : '/perfetta', {replace: true}); }}>{perfect ? 'Presentazione della buca' : 'Gioca la buca perfetta'}</button>}
+          </div>}
+          {track && playing && state !== 'end' && <Overlay hole={hole} plan={plan} from={start} track={track} time={time} />}
         </div>
+        {phone && <button type="button" className="ph-small ph-close" onClick={leave}>Chiudi</button>}
         <div className="flight-title"><TextView as="p" textStyle={TextStyle.BODY2_EMPHASIZED}>{`${holeName(hole)} · Par ${hole.par} · ${hole.lengths[settings.tee]} m ${TEE_NAME[settings.tee].toLowerCase()}`}</TextView></div>
         <div className="flight-info">
           <TextView as="p" role="status" textStyle={TextStyle.BODY2_EMPHASIZED}>{first}</TextView>
