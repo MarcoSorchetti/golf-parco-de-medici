@@ -1,4 +1,4 @@
-import {createContext, useContext, useState, type ReactNode} from 'react';
+import {createContext, useContext, useRef, useState, type ReactNode} from 'react';
 import {Toast} from '@wearables-ui-toolkit/mrbd';
 import {loadBag, saveBag, type Club} from './bag/bag';
 import {holesInOrder, type Hole} from './course/course';
@@ -21,9 +21,11 @@ const Context = createContext<State | null>(null);
 export function StateProvider({children}: {children: ReactNode}) {
   const [bag, keepBag] = useState(() => loadBag(localStorage));
   const [settings, keepSettings] = useState(() => loadSettings(localStorage));
+  const latest = useRef(settings); // due modifiche nello stesso istante non si cancellano a vicenda
   const tracker = useGps(settings.gps);
   const update = (change: Partial<Settings>) => {
-    const value = {...settings, ...change};
+    const value = {...latest.current, ...change};
+    latest.current = value;
     keepSettings(value);
     saveSettings(localStorage, value);
   };

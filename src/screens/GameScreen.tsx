@@ -59,6 +59,7 @@ export function GameScreen() {
       <div className="ph ph-game" ref={top}>
         <nav className="ph-nav">
           <BackLink to="/" label="Buche" />
+          {first && !p.putting && step === 'choose' && <button type="button" className="ph-small" onClick={() => navigate('/volo', {replace: true, state: {game: true}})}>▶ Video</button>}
           {(p.shots.length > 0 || p.putting) && !gauge.measuring && <button type="button" className="ph-small" onClick={() => set(undo(p, hole))}>Annulla</button>}
         </nav>
         <header className="ph-ghead"><h1>{holeName(hole)}</h1><p className="ph-note">Par {hole.par} · {hole.lengths[settings.tee]} m · hcp {strokeIndex(hole, settings.order)}{sum.holes > 0 && <> · <b>totale {against(sum.strokes, sum.par)}</b></>}</p></header>
@@ -105,7 +106,7 @@ export function GameScreen() {
           <ul className="ph-shots">{p.shots.map((s, i) => <li key={i}><span>{i + 1}. {s.club}</span><b>{s.metres} m</b></li>)}{p.putts > 0 && <li><span>Putt</span><b>{p.putts}</b></li>}{p.penalties > 0 && <li><span>Penalità</span><b>{p.penalties}</b></li>}</ul>
           <h2>Totale {against(sum.strokes, sum.par)} · {sum.strokes} colpi in {sum.holes} {sum.holes === 1 ? 'buca' : 'buche'}</h2>
           <div className="ph-table">{order.filter(h => playedOn(game, h).done).map(h => { const k = strokes(playedOn(game, h)); return <button type="button" key={holeKey(h)} onClick={() => goTo(h)}><small>{holeName(h)}</small><b className={k < h.par ? 'ph-under' : k > h.par ? 'ph-over-par' : ''}>{k}</b></button>; })}</div>
-          <div className="ph-dock"><button type="button" className="ph-main" onClick={() => { if (next) goTo(next); else navigate('/', {replace: true}); }}>{next ? `Vai alla ${holeName(next)}` : 'Fine del giro'}</button></div>
+          <div className="ph-dock"><button type="button" className="ph-main" onClick={() => { if (next) { goTo(next); navigate(playedOn(game, next).shots.length ? '/gioco' : '/volo', {replace: true, state: {game: true}}); } else navigate('/', {replace: true}); }}>{next ? `Vai alla ${holeName(next)}` : 'Fine del giro'}</button></div>
         </>}
       </div>
     </Page>

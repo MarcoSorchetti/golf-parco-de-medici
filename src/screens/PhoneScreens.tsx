@@ -1,8 +1,8 @@
 import {Page} from '@wearables-ui-toolkit/mrbd';
 import {useState, type ReactNode} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useNavigate, type NavigateFunction} from 'react-router-dom';
 import {HOLES, holesInOrder, NINE_NAME, strokeIndex, type Hole, type Nine} from '../course/course';
-import {loadGame, playedOn, saveGame, total} from '../game/game';
+import {loadGame, playedOn, saveGame, strokes, total, type Game} from '../game/game';
 import {TEE_NAME} from '../settings';
 import {useApp} from '../state';
 import {isInstalled} from './device';
@@ -35,38 +35,42 @@ function Install() {
     </section>
   );
 }
+/** Entra nel gioco su una buca: se non è ancora cominciata, prima si vede il suo video. */
+function enterHole(navigate: NavigateFunction, game: Game | null, h: Hole) {
+  if (game && strokes(playedOn(game, h)) > 0) navigate('/gioco'); else navigate('/volo', {state: {game: true}});
+}
 /** Inizio o ripresa della partita. Una partita aperta si chiude solo dopo conferma. */
-function Play() {
-  const {settings, goTo, gps} = useApp(), navigate = useNavigate(), [game, setGame] = useState(() => loadGame(localStorage)), [sure, setSure] = useState(false);
-  const order = holesInOrder(settings.order), started = game && Object.values(game.holes).some(p => p.shots.length > 0);
-  const begin = (h: Hole, sim: boolean) => { goTo(h); if (!sim) gps.start(); navigate('/gioco'); };
-  if (!started) return <button type="button" className="ph-main ph-play" onClick={() => { saveGame(localStorage, null); begin(order[0], false); }}>Inizia il gioco<small>Dalla buca 1: tiri, cammini, misuri</small></button>;
-  const at = order.find(h => { const p = playedOn(game, h); return p.shots.length > 0 && !p.done; }) ?? order.find((h, i) => !playedOn(game, h).done && i > 0 && playedOn(game, order[i - 1]).done) ?? order[0], sum = total(game, order);
+function Play({game, setGame}: {game: Game | null; setGame: (g: Game | null) => void}) {
+  const {settings, hole, goTo, gps} = useApp(), navigate = useNavigate(), [sure, setSure] = useState(false);
+  const order = holesInOrder(settings.order), shots = !!game && Object.values(game.holes).some(p => p.shots.length > 0);
+  const begin = (h: Hole, g: Game | null) => { goTo(h); if (!g?.sim) gps.start(); enterHole(navigate, g, h); };
+  if (!game) return <button type="button" className="ph-main ph-play" onClick={() => { saveGame(localStorage, {sim: false, holes: {}}); begin(order[0], null); }}>Inizia il gioco<small>Dalla buca 1: tiri, cammini, misuri</small></button>;
+  const at = order.find(h => { const p = playedOn(game, h); return p.shots.length > 0 && !p.done; }) ?? (playedOn(game, hole).done ? undefined : hole) ?? order.find((h, i) => !playedOn(game, h).done && i > 0 && playedOn(game, order[i - 1]).done) ?? order[0], sum = total(game, order);
   return (
     <div className="ph-play-row">
-      <button type="button" className="ph-main ph-play" onClick={() => begin(at, game.sim)}>Riprendi il gioco<small>{holeName(at)}{sum.holes ? ` · ${sum.strokes} colpi in ${sum.holes} ${sum.holes === 1 ? 'buca' : 'buche'}` : ''}{game.sim ? ' · prova' : ''}</small></button>
-      <button type="button" className="ph-main ph-plain" onClick={() => { if (!sure) { setSure(true); return; } saveGame(localStorage, null); setGame(null); setSure(false); }}>{sure ? 'Cancello?' : 'Chiudi partita'}</button>
+      <button type="button" className="ph-main ph-play" onClick={() => begin(at, game)}>Riprendi il gioco<small>{holeName(at)}{sum.holes ? ` · ${sum.strokes} colpi in ${sum.holes} ${sum.holes === 1 ? 'buca' : 'buche'}` : ''}{game.sim ? ' · prova' : ''}</small></button>
+      <button type="button" className="ph-main ph-plain" onClick={() => { if (shots && !sure) { setSure(true); return; } saveGame(localStorage, null); setGame(null); setSure(false); }}>{sure ? 'Cancello?' : 'Chiudi partita'}</button>
     </div>
   );
 }
 /** Menu iniziale del telefono: si sceglie il percorso e poi la buca. */
 export function PhoneHome() {
-  const {settings, update, goTo} = useApp(), navigate = useNavigate();
+  const {settings, update, goTo, gps} = useApp(), navigate = useNavigate(), [game, setGame] = useState(() => loadGame(localStorage));
   return (
     <Shell>
       <header className="ph-head">
         <h1>Parco de’ Medici</h1>
         <button type="button" className="ph-small" onClick={() => navigate('/menu')}>Impostazioni</button>
       </header>
-      <Play />
+      <Play game={game} setGame={setGame} />
       <Install />
       <div className="ph-tabs" role="group" aria-label="Percorso">
         {NINES.map(nine => <button key={nine} type="button" aria-pressed={settings.nine === nine} onClick={() => { if (settings.nine !== nine) update({nine, n: 1}); }}>{NINE_NAME[nine]}</button>)}
       </div>
-      <p className="ph-note">Scegli la buca · tee {TEE_NAME[settings.tee].toLowerCase()}</p>
+      <p className="ph-note">{game ? 'Scegli la buca da giocare' : 'Scegli la buca'} · tee {TEE_NAME[settings.tee].toLowerCase()}</p>
       <div className="ph-grid">
         {HOLES.filter(h => h.nine === settings.nine).map(h => (
-          <button key={h.n} type="button" className="ph-card" aria-label={`Buca ${h.n}, par ${h.par}, ${h.lengths[settings.tee]} metri, hcp ${strokeIndex(h, settings.order)}`} style={{backgroundImage: `linear-gradient(#0000 35%, #000c), url(${poster(h)})`}} onClick={() => { goTo(h); navigate('/scheda'); }}>
+          <button key={h.n} type="button" className="ph-card" aria-label={`Buca ${h.n}, par ${h.par}, ${h.lengths[settings.tee]} metri, hcp ${strokeIndex(h, settings.order)}`} style={{backgroundImage: `linear-gradient(#0000 35%, #000c), url(${poster(h)})`}} onClick={() => { goTo(h); if (!game) { navigate('/scheda'); return; } if (!game.sim) gps.start(); enterHole(navigate, game, h); }}>
             <strong>{h.n}</strong><span>Par {h.par} · {h.lengths[settings.tee]} m</span><span>Hcp {strokeIndex(h, settings.order)}</span>
           </button>
         ))}

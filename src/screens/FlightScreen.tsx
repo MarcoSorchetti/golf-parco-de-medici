@@ -1,6 +1,6 @@
 import {Page, TextStyle, TextView} from '@wearables-ui-toolkit/mrbd';
 import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useLocation, useNavigate} from 'react-router-dom';
 import {strokeIndex, type Hole, type LatLon} from '../course/course';
 import {move, holePlan, pointAt, type Plan} from '../course/plan';
 import {centroid, toXY} from '../gps/geo';
@@ -108,7 +108,14 @@ export function FlightScreen({perfect = false}: {perfect?: boolean}) {
   const [track, setTrack] = useState<Track | null>(null), [time, setTime] = useState(0), [playing, setPlaying] = useState(false);
   // Sul telefono il video non si chiude mai da solo: aspetta la rete, e se il telefono blocca l'avvio automatico si tocca per partire.
   const [phone] = useState(isPhone), [state, setState] = useState<'load' | 'tap' | 'error' | 'end' | null>('load');
-  const leave = useCallback(() => { if (!gone.current) { gone.current = true; navigate(phone ? '/scheda' : '/mappa', {replace: true}); } }, [navigate, phone]);
+  // Durante il gioco il video introduce la buca: alla fine, o se la rete non basta, si passa da soli alla scelta del bastone.
+  const place = useLocation(), inGame = phone && (place.state as {game?: boolean} | null)?.game === true;
+  const leave = useCallback(() => { if (!gone.current) { gone.current = true; navigate(inGame ? '/gioco' : phone ? '/scheda' : '/mappa', {replace: true}); } }, [navigate, phone, inGame]);
+  useEffect(() => {
+    if (!inGame || (state !== 'load' && state !== 'error' && state !== 'end')) return;
+    const t = setTimeout(leave, state === 'load' ? 10_000 : state === 'end' ? 1200 : 0);
+    return () => clearTimeout(t);
+  }, [inGame, state, leave]);
   const play = useCallback((again = false) => {
     const v = video.current;
     if (!v) return;
@@ -144,14 +151,14 @@ export function FlightScreen({perfect = false}: {perfect?: boolean}) {
         <div className="flight-stage">
           <video ref={video} src={`${base}${sharp}.mp4`} autoPlay muted playsInline aria-label={perfect ? 'Buca perfetta' : 'Presentazione della buca'} poster={phone ? poster(hole) : undefined} onPlaying={() => { setPlaying(true); setState(null); }} onWaiting={() => setState('load')} onError={phone ? () => setState('error') : leave} onEnded={phone ? () => setState('end') : () => setTimeout(leave, 2500)} />
           {phone && state === 'load' && <p className="ph-wait" role="status">Carico il video…</p>}
-          {phone && state && state !== 'load' && <div className="ph-over">
+          {phone && state && state !== 'load' && (!inGame || state === 'tap') && <div className="ph-over">
             {state === 'error' && <p>Il video non si carica. Controlla la rete.</p>}
             <button type="button" className="ph-main" onClick={() => { if (state === 'error') setState('load'); play(state === 'error'); }}>{state === 'tap' ? '▶ Avvia il video' : state === 'error' ? 'Riprova' : 'Rivedi'}</button>
             {state === 'end' && <button type="button" className="ph-main ph-plain" onClick={() => { gone.current = true; navigate(perfect ? '/volo' : '/perfetta', {replace: true}); }}>{perfect ? 'Presentazione della buca' : 'Gioca la buca perfetta'}</button>}
           </div>}
           {track && playing && state !== 'end' && <Overlay hole={hole} plan={plan} from={start} track={track} time={time} />}
         </div>
-        {phone && <button type="button" className="ph-small ph-close" onClick={leave}>Chiudi</button>}
+        {phone && <button type="button" className="ph-small ph-close" onClick={leave}>{inGame ? 'Salta' : 'Chiudi'}</button>}
         <div className="flight-title"><TextView as="p" textStyle={TextStyle.BODY2_EMPHASIZED}>{`${holeName(hole)} · Par ${hole.par} · Hcp ${strokeIndex(hole, settings.order)} · ${hole.lengths[settings.tee]} m`}</TextView></div>
         <div className="flight-info">
           <TextView as="p" role="status" textStyle={TextStyle.BODY2_EMPHASIZED}>{first}</TextView>
