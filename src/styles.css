@@ -46,6 +46,7 @@ body {
   min-inline-size: 0;
   padding-inline: var(--uit-spacing-large);
 }
+.intro, .near { padding-block-start: calc(var(--uit-spacing-large) * 2); }
 .intro { display: grid; grid-template-columns: 2fr 3fr; gap: var(--uit-spacing-large); }
 .near { display: grid; grid-template-columns: 5fr 7fr; gap: var(--uit-spacing-large); }
 .intro-video { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
@@ -63,12 +64,55 @@ body {
 .club { padding-inline: var(--uit-spacing-large); text-align: center; }
 .distance-doubtful { opacity: 0.6; }
 .hole-map { inline-size: 100%; block-size: 100%; min-block-size: 0; }
-.map-fairway { fill: #2f7d3b; }
-.map-green { fill: #8dff9a; }
-.map-bunker { fill: #f0d998; }
-.map-water { fill: #2f8fff; }
 .map-line { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 5 6; opacity: 0.7; }
 .map-tee { fill: #fff; }
 .map-me { fill: #ff4d4d; stroke: #fff; stroke-width: 3; }
 
 .map-me-doubtful { fill: #8a8a8a; }
+
+/* Terreno. Sugli occhiali il nero è trasparente: i toni scuri restano velati. */
+.rough { fill: none; stroke: #1c5a2b; stroke-opacity: 0.2; stroke-linecap: round; stroke-linejoin: round; }
+.cart { fill: none; stroke: #8b8577; stroke-width: 2.2; stroke-opacity: 0.75; stroke-linejoin: round; stroke-linecap: round; }
+.ruins { fill: #b98a5e; stroke: #e6c49a; stroke-width: 1; }
+.ditch { fill: none; stroke: #2a86d8; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.fringe { fill: #2a7a38; stroke: #2a7a38; stroke-width: 4; stroke-linejoin: round; }
+.mow-a { fill: #3f9e4c; }
+.mow-b { fill: #56b85f; }
+.tee-box { fill: #7ed67f; stroke: #2a7a38; stroke-width: 1.5; }
+.collar { fill: #45a852; stroke: #45a852; stroke-width: 5; stroke-linejoin: round; }
+.cut-a { fill: #92f29a; }
+.cut-b { fill: #b4ffb6; fill-opacity: 0.45; }
+.lip { stroke: #b98f4c; stroke-width: 1.4; stroke-linejoin: round; }
+.sand-a { fill: #f5dfa6; }
+.sand-b { fill: #cfae6b; }
+.pit { fill: none; stroke: #fff6d6; stroke-width: 1.6; stroke-opacity: 0.7; }
+.shore { stroke: #9ad8ff; stroke-width: 1.3; stroke-linejoin: round; }
+.wave-a { fill: #1a6fd0; }
+.wave-b { fill: none; stroke: #6cb8ff; stroke-width: 0.7; stroke-opacity: 0.8; }
+.tree-a { stop-color: #58b04f; }
+.tree-b { stop-color: #175227; }
+.tree-shade { fill: #000; fill-opacity: 0.45; }
+.flight { position: absolute; inset: 0; display: grid; place-items: center; background: #000; }
+.flight-stage { position: relative; inline-size: min(100vw, 100vh); block-size: min(100vw, 100vh); }
+.flight-stage video, .flight-stage svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.flight-line { fill: none; stroke: #fff; stroke-width: 4; stroke-opacity: 0.9; stroke-linecap: round; }
+.flight-trail { fill: none; stroke: #fff; stroke-width: 5; stroke-opacity: 0.85; stroke-linecap: round; stroke-linejoin: round; }
+.flight-ball { fill: #fff; stroke: #000; stroke-opacity: 0.35; stroke-width: 1.5; }
+.flight-drive { stroke: #38e1ff; stroke-width: 6; }
+.flight-stem { stroke: #fff; stroke-width: 2.5; stroke-opacity: 0.85; }
+.flight-in { stroke: #ffb03b; }
+.flight-tag { fill: #000; fill-opacity: 0.62; stroke: #fff; stroke-opacity: 0.55; stroke-width: 1.5; }
+.flight-tag.flight-in { stroke: #ffb03b; stroke-opacity: 1; }
+.flight-tag.flight-drive { stroke: #38e1ff; stroke-opacity: 1; stroke-width: 2; }
+.flight-text { fill: #fff; }
+.flight-text.flight-in { fill: #ffc56e; stroke: none; }
+.flight-text.flight-drive { fill: #8ff0ff; stroke: none; }
+.flight-title, .flight-info { position: absolute; inset-inline: 0; text-align: center; text-shadow: 0 0 6px #000, 0 0 12px #000; }
+.flight-title { inset-block-start: var(--uit-spacing-large); }
+.flight-info { inset-block-end: var(--uit-spacing-large); }
+.flag-pole { stroke: #fff; stroke-width: 2.5; }
+.flag { fill: #ff3b3b; }
+.mark { fill: none; stroke: #fff; stroke-width: 2; stroke-opacity: 0.85; }
+.dangers { display: flex; flex-direction: column; white-space: nowrap; }
+.danger-in { color: #ffb03b !important; }
+.mark-text { fill: #fff; paint-order: stroke; stroke: #000; stroke-width: 2; }

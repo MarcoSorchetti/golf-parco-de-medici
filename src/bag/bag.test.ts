@@ -12,7 +12,7 @@ const say = (m: number, tee = false, bag = DEFAULT_BAG) => {
 };
 test.each([
   [142, false, 'full ferro7 ferro6'], [145, false, 'full ferro6 ferro7'], [195, false, 'full legno5 rescue'],
-  [205, false, 'long legno5 20'], [205, true, 'full driver legno5'], [480, true, 'long driver 270'],
+  [205, false, 'long legno5 20'], [205, true, 'full driver legno5'], [480, true, 'long driver 260'],
   [60, false, 'full sand56 sand50'], [59, false, 'partial sand56'],
 ])('%i m, tee %s: %s', (m, tee, out) => expect(say(m, tee)).toBe(out));
 test('sacca vuota o solo driver fuori dal tee', () => {

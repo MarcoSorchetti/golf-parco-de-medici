@@ -3,6 +3,7 @@ import {ReactRouterNavigationProvider, ReactRouterPageTransition} from '@wearabl
 import {useCallback, useState, type ReactNode} from 'react';
 import {BrowserRouter, Route, Routes, useNavigate} from 'react-router-dom';
 import {HoleScreen} from './screens/HoleScreen';
+import {FlightScreen} from './screens/FlightScreen';
 import {MapScreen} from './screens/MapScreen';
 import {OrderScreen, TeeScreen} from './screens/ChoiceScreens';
 import {DataScreen} from './screens/DataScreen';
@@ -31,6 +32,8 @@ export default function Root() {
               {({location}) => (
                 <Routes location={location}>
                   <Route path="/mappa" element={<MapScreen />} />
+                  <Route path="/volo" element={<FlightScreen key="volo" />} />
+                  <Route path="/perfetta" element={<FlightScreen key="perfetta" perfect />} />
                   <Route path="/menu" element={<MenuScreen />} />
                   <Route path="/tee" element={<TeeScreen />} />
                   <Route path="/ordine" element={<OrderScreen />} />

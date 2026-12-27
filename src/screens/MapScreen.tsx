@@ -24,7 +24,7 @@ export function MapScreen() {
   const Drawing = close ? GreenMap : HoleMap;
   return (
     <Page showHeader={false} enableSystemBarInset={false}>
-      <div className="full" onClick={leave}><Drawing hole={hole} me={me} trusted={trusted} /></div>
+      <div className="full" onClick={leave}><Drawing hole={hole} me={me} trusted={trusted} marks /></div>
     </Page>
   );
 }

@@ -12,24 +12,33 @@ export type Hole = {
   lengths: Record<Tee, number>;
   siFirst: number;
   siSecond: number;
+  /** Metri del green sopra il fairway, stimati a occhio; 0 se non si sa. */
+  rise: number;
   line: LatLon[];
   green: LatLon[];
   fairways: Shape[];
   bunkers: Shape[];
   water: Shape[];
+  /** Resti archeologici romani dentro la buca. */
+  ruins: Shape[];
+  tees: LatLon[][];
+  trees: LatLon[];
+  paths: LatLon[][];
+  ditches: LatLon[][];
 };
 const points = (list: number[][]): LatLon[] => list.map(([lat, lon]) => [lat, lon]);
 const shapes = new Map(raw.shapes.map(s => [s.id, {kind: s.kind, outer: s.outer.map(points), inner: s.inner.map(points)}]));
 
-export const HOLES: Hole[] = raw.holes.map(({green, near, nine, line, ...info}) => {
+export const HOLES: Hole[] = raw.holes.map(({green, near, nine, line, tees, trees, paths, ditches, ...info}) => {
   const all = near.map(id => shapes.get(id)!);
   const pick = (kind: string) => all.filter(s => s.kind === kind);
   return {
     ...info,
     nine: nine === 'blu' ? 'blu' : 'bianco',
     line: points(line),
+    tees: tees.map(points), trees: points(trees), paths: paths.map(points), ditches: ditches.map(points),
     green: shapes.get(green)!.outer[0],
-    fairways: pick('fairway'), bunkers: pick('bunker'), water: pick('water'),
+    fairways: pick('fairway'), bunkers: pick('bunker'), water: pick('water'), ruins: pick('ruins'),
   };
 });
 

@@ -1,9 +1,11 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import Root from './App';
+import {keepPictures} from './screens/pictures';
 import './styles.css';
 import './phone.css';
 
+let started = false;
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root mount element');
 
@@ -23,4 +25,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {
     // Senza Service Worker l'app funziona comunque con la rete.
   });
+}
+
+// Le mappe delle altre buche si scaricano dal primo comando in poi, per non rallentare l'avvio.
+if (import.meta.env.PROD) {
+  const keep = () => { void navigator.serviceWorker?.ready.then(keepPictures); };
+  for (const name of ['keydown', 'pointerdown']) window.addEventListener(name, () => { if (!started) { started = true; keep(); } }, {once: true});
 }

@@ -4,11 +4,12 @@ import type {Advice} from '../bag/advice';
 import {NINE_NAME, strokeIndex, type Hole} from '../course/course';
 import {useApp} from '../state';
 import {GreenMap, HoleMap} from './HoleMap';
+import type {Hazard} from '../course/hazards';
 import {useShot, type Shot} from './useShot';
 
 export const holeName = (h: Hole) => `${NINE_NAME[h.nine]} ${h.n}`;
 
-function AdviceView({advice}: {advice: Advice}) {
+function AdviceView({advice, brief}: {advice: Advice; brief: boolean}) {
   if (advice.kind === 'empty') return <TextView as="p" textStyle={TextStyle.BODY2}>Imposta la sacca</TextView>;
   const {main} = advice;
   const note = advice.kind === 'long' ? `restano ${advice.left} m`
@@ -17,7 +18,18 @@ function AdviceView({advice}: {advice: Advice}) {
   return (
     <div className="advice">
       <TextView as="p" textStyle={TextStyle.HEADING2}>{`${main.name} · ${main.metres} m`}</TextView>
-      {note && <TextView as="p" textStyle={TextStyle.BODY2} textColor={TextColor.SECONDARY}>{note}</TextView>}
+      {note && !brief && <TextView as="p" textStyle={TextStyle.BODY2} textColor={TextColor.SECONDARY}>{note}</TextView>}
+    </div>
+  );
+}
+function Dangers({list}: {list: Hazard[]}) {
+  return (
+    <div className="dangers">
+      {list.map((h, i) => (
+        <TextView key={i} as="p" className={h.reach === 'in' ? 'danger-in' : ''} textStyle={TextStyle.BODY2} textColor={h.reach === 'in' ? TextColor.PRIMARY : TextColor.SECONDARY}>
+          {`${h.kind} ${h.side === 'centro' ? 'davanti' : h.side} ${h.near}–${h.far}`}
+        </TextView>
+      ))}
     </div>
   );
 }
@@ -29,10 +41,13 @@ function Distance({shot}: {shot: Shot}) {
   return (
     <div className={shot.trusted ? 'distance' : 'distance distance-doubtful'}>
       <TextView as="p" className="distance-value" textStyle={TextStyle.NUMERAL1} textColor={color}>{`${Math.round(d.centre)} m`}</TextView>
-      {!d.onGreen && <TextView as="p" textStyle={TextStyle.BODY2} textColor={TextColor.SECONDARY}>{`inizio ${Math.round(d.front)} · fondo ${Math.round(d.back)}`}</TextView>}
+      {!d.onGreen && !shot.dangers.length && <TextView as="p" textStyle={TextStyle.BODY2} textColor={TextColor.SECONDARY}>{`inizio ${Math.round(d.front)} · fondo ${Math.round(d.back)}`}</TextView>}
     </div>
   );
 }
+/** Gli occhiali sono 600 × 600: ogni altro schermo ha spazio per tenere sempre la mappa. */
+const roomy = () => window.innerWidth !== 600 || window.innerHeight !== 600;
+
 export function HoleScreen() {
   const {hole, previous, next, goTo, settings, gps} = useApp();
   const shot = useShot();
@@ -42,18 +57,18 @@ export function HoleScreen() {
   const [first, act] = gps.state === 'off' ? ['Attiva GPS', gps.start]
     : idle ? ['Riprova', gps.start]
     : shot.advice?.kind === 'empty' ? ['Sacca', () => navigate('/sacca')]
-    : ['Solo buca', () => navigate('/mappa')];
-  const view = shot.close ? 'near' : shot.playing ? 'play' : 'intro';
+    : ['Vedi buca', () => navigate(shot.playing ? '/mappa' : '/volo')];
+  const view = shot.close ? 'near' : shot.playing && !roomy() ? 'play' : 'intro';
   return (
-    <Page headerText={holeName(hole)} headerMetadata={facts[0]}>
+    <Page headerText={holeName(hole)} headerMetadata={view === 'intro' ? facts.join(' · ') : facts[0]}>
       <div className="action-page-shell">
         <div className={view} data-view={view}>
-          {!shot.playing && <HoleMap hole={hole} me={shot.me} trusted={shot.trusted} />}
+          {view === 'intro' && <HoleMap hole={hole} me={shot.me} trusted={shot.trusted} marks={roomy()} />}
           {shot.close && <GreenMap hole={hole} me={shot.me} trusted={shot.trusted} />}
           <div className="facts">
-            {!shot.playing && <TextView as="p" textStyle={TextStyle.BODY2_EMPHASIZED}>{facts.slice(1).join(' · ')}</TextView>}
             <Distance shot={shot} />
-            {shot.advice && <AdviceView advice={shot.advice} />}
+            {shot.advice && <AdviceView advice={shot.advice} brief={shot.dangers.length > 0} />}
+            {shot.dangers.length > 0 && <Dangers list={shot.dangers} />}
             <TextView as="p" role="status" textStyle={TextStyle.META1} textColor={shot.trusted ? TextColor.SECONDARY : TextColor.PRIMARY}>{shot.status}</TextView>
           </div>
         </div>

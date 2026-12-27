@@ -4,7 +4,7 @@ export const MAX_METRES = 350;
 const KEY = 'golf-medici.sacca.v1';
 
 export const DEFAULT_BAG: Club[] = [
-  {id: 'driver', name: 'Driver', metres: 210, last: 210},
+  {id: 'driver', name: 'Driver', metres: 220, last: 220},
   {id: 'legno5', name: 'Legno 5', metres: 185, last: 185},
   {id: 'rescue', name: 'Rescue', metres: 170, last: 170},
   {id: 'ferro5', name: 'Ferro 5', metres: 160, last: 160},

@@ -32,6 +32,7 @@ async function choose(name, keys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'Arr
 const clipped = () => page.evaluate(() => [...document.querySelectorAll('.action-dock [class*=Button]')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < 0 || r.right > 600); }).length);
 const back = async () => { await page.evaluate(() => history.back()); await settle(); };
 
+let t0 = '';
 await page.goto(url); await settle(1500);
 ok('video in riproduzione', await page.evaluate(() => document.querySelector('video')?.currentTime > 0.3)); await shot('11-video');
 await page.waitForFunction(() => !document.querySelector('video'), null, {timeout: 9000}); await settle(); ok('dopo il video si apre la buca, con il fuoco sui comandi', /Blu 1/.test(await text()) && await page.evaluate(() => document.activeElement !== document.body));
@@ -40,8 +41,14 @@ await page.reload(); await settle(); ok('nello stesso giorno il video non si rip
 ok('apertura senza GPS mostra la buca', /Blu 1/.test(await text()) && /GPS spento/.test(await text()), await text());
 ok('comandi interi nello schermo, GPS spento', await clipped() === 0);
 await choose('Attiva GPS'); await settle(1000); ok('comandi interi nello schermo, GPS acceso', await clipped() === 0);
-ok('sul tee: disegno, dati e driver', /363 m · Indice 9/.test(await text()) && /Driver · 210 m/.test(await text()) && await page.locator('[data-view=intro] [data-me]').count() === 1, await text());
+ok('sul tee: disegno, dati e driver', /Par 4 · 363 m · Indice 9/.test(await text()) && /Driver · 220 m/.test(await text()) && await page.locator('[data-view=intro] [data-me]').count() === 1, await text());
 await shot('1-tee');
+ok('sul tee: ostacoli del primo colpo', /Bunker sinistra 2\d\d–2\d\d/.test(await text()) && await page.locator('.danger-in').count() === 1, await text());
+await choose('Vedi buca'); await settle(3800); t0 = await text(); ok('volo sulla buca 1: ostacoli, driver e fairway', /Blu 1 · Par 4 · 363 m gialli/.test(t0) && /fairway è largo \d+ m/.test(t0) && /Bunker 20\d–23\d/.test(await page.evaluate(() => document.querySelector('.flight svg')?.textContent ?? '')), t0); await shot('13-volo');
+await page.evaluate(() => { const v = document.querySelector('video'); v.currentTime = v.duration - 0.3; }); await page.waitForURL(/mappa/, {timeout: 16000}); await settle(); ok('dopo il volo resta la mappa', await page.locator('svg.hole-map image').count() === 1); await shot('14-mappa');
+await back(); ok('un solo Indietro torna alla buca', /Driver · 220 m/.test(await text()), page.url());
+await choose('Menu'); await choose('Gioca la buca perfetta', ['ArrowUp', 'ArrowDown']); await settle(3400); t0 = await text(); ok('buca perfetta: primo colpo annunciato', /perfetta/.test(page.url()) && /1° colpo: Driver · 220 m/.test(t0), t0); await shot('15-perfetta');
+await back(); await back(); ok('dalla buca perfetta si torna alla buca', /Driver · 220 m/.test(await text()), page.url());
 for (let i = 0; i < 3; i++) await choose('Dopo');
 ok('buca 4', /Blu 4/.test(await text()), await text());
 await ctx.setGeolocation(at(near(115))); await settle(1000);
@@ -51,12 +58,12 @@ await ctx.setGeolocation(at(near(115), 40)); await settle(1000);
 t = await text(); ok('GPS debole: nessun consiglio', /GPS debole ±40 m/.test(t) && !/oppure/.test(t) && t.includes(`${metres} m`), t); await shot('3-debole');
 await ctx.setGeolocation(at(blu4.at(-1))); await settle(1000); ok('sul green', /Sei sul green/.test(await text()), await text()); await shot('9-sul-green');
 await ctx.setGeolocation(at(near(60))); await settle(1000); t = await text(); ok('vicino: green ingrandito', await page.locator('[data-view=near] [data-green]').count() === 1 && /inizio \d+ · fondo \d+/.test(t), t); await shot('8-green');
-await choose('Solo buca'); await shot('10-green-intero'); ok('green a tutto schermo, senza scritte', await page.locator('[data-green]').count() === 1 && !(await text()).trim(), await text());
+await choose('Vedi buca'); await shot('10-green-intero'); ok('green a tutto schermo, senza scritte', await page.locator('[data-green]').count() === 1 && !/[a-z]/i.test(await text()), await text());
 await page.keyboard.press('Enter'); await settle(); ok('Invio riporta le informazioni', /Blu 4/.test(await text()), await text());
 await ctx.setGeolocation(at(blu4.at(-1), 60)); await settle(1000); ok('green con GPS debole: non lo dà per certo', !/Sei sul green/.test(await text()) && /GPS debole/.test(await text()), await text());
 await ctx.setGeolocation(at([41.9, 12.5])); await settle(1000); ok('lontano dal campo', /Non sei al campo/.test(await text()), await text());
 await ctx.setGeolocation(at(mix(blu4[0], blu4[1], 0.6))); await settle(800);
-await choose('Solo buca'); await shot('4-mappa'); ok('mappa con giocatore', await page.locator('svg.hole-map [data-me]').count() >= 1 && /mappa/.test(page.url()));
+await choose('Vedi buca'); await shot('4-mappa'); ok('mappa con giocatore', await page.locator('svg.hole-map [data-me]').count() >= 1 && /mappa/.test(page.url()));
 await back(); ok('Indietro torna alla buca', !/mappa/.test(page.url()));
 await choose('Menu'); await shot('5-menu'); await choose('Sacca', ['ArrowUp', 'ArrowDown']); await shot('6-sacca');
 await choose('Ferro 7', ['ArrowDown', 'ArrowUp']); await choose('Aggiungi 5 metri'); await choose('Aggiungi 1 metro'); await shot('7-bastone');
@@ -66,8 +73,13 @@ ok('numero dettato', /145 m/.test(await text()), await text());
 await back(); await back(); await back(); ok('tre Indietro tornano alla buca', /Blu 4/.test(await text()), page.url());
 for (let i = 0; i < 6; i++) await choose('Dopo'); ok('nessun fuoco perso', await page.evaluate(() => document.activeElement !== document.body)); ok('dopo la 9 arriva il Bianco', /Bianco 1/.test(await text()), await text());
 await choose('Menu'); await choose('Tee di partenza', ['ArrowDown', 'ArrowUp']); await choose('Bianchi', ['ArrowUp', 'ArrowDown']); await back(); await back(); ok('tee bianchi: 415 m', /415 m/.test(await text()), await text());
-await page.evaluate(() => navigator.serviceWorker.ready); await settle(500); await ctx.setOffline(true); await page.reload(); await settle(1500);
+await page.evaluate(() => navigator.serviceWorker.ready); await settle(500);
+ok('le 36 mappe restano senza rete', await page.evaluate(async () => (await (await caches.open('golf-medici-mappe')).keys()).length) === 36, String(await page.evaluate(async () => (await (await caches.open('golf-medici-mappe')).keys()).length)));
+await ctx.setOffline(true); await page.reload(); await settle(1500);
 ok('senza rete riparte da Bianco 1', /Bianco 1/.test(await text()), await text());
+const before = errors.length; await page.goto(url + 'volo'); await settle(1500); ok('senza rete il volo passa alla mappa', /mappa/.test(page.url()), page.url());
+errors.push(...errors.splice(before).filter(e => !/ERR_FAILED|ERR_INTERNET/.test(e))); // senza rete il video non si scarica: è previsto
+await page.goto(url); await settle();
 await page.goto(url + 'sacca/ferro7'); await settle(); ok('la modifica è rimasta', /145 m/.test(await text()), await text());
 ok('nessun errore', !errors.length, errors.join(' | '));
 
@@ -78,6 +90,12 @@ const phone = await (await browser.newContext({viewport: {width: 390, height: 76
 await phone.goto(url); await phone.waitForTimeout(700); await phone.getByText('Salta').first().tap(); await phone.waitForTimeout(600); await phone.getByText('Attiva GPS').first().tap(); await phone.waitForTimeout(900);
 const boxes = await phone.evaluate(() => [...document.querySelectorAll('.action-dock [class*=Button-module__button_]')].map(e => e.getBoundingClientRect()).map(r => [r.left, r.right, r.top + r.height / 2, r.bottom]));
 ok('telefono: quattro pulsanti interi su una riga', boxes.length === 4 && boxes.every(b => b[0] >= 0 && b[1] <= 390 && b[3] <= 763 && Math.abs(b[2] - boxes[0][2]) < 4), JSON.stringify(boxes)); await phone.screenshot({path: `${shots}12-telefono.png`});
-await phone.getByText('Solo buca').first().tap(); await phone.waitForTimeout(700); ok('telefono: solo buca', /mappa/.test(phone.url()) && !(await phone.innerText('body')).trim());
-await phone.touchscreen.tap(200, 400); await phone.waitForTimeout(700); ok('telefono: un tocco riporta le informazioni', /Driver · 210 m/.test(await phone.innerText('body')), phone.url());
+await phone.getByText('Vedi buca').first().tap(); await phone.waitForTimeout(3400); ok('telefono: il volo parte con le scritte', /volo/.test(phone.url()) && /Driver · 220 m/.test(await phone.innerText('body')) && await phone.locator('.flight-tag').count() > 0, await phone.innerText('body')); await phone.touchscreen.tap(200, 300); await phone.waitForTimeout(700); ok('telefono: solo buca', /mappa/.test(phone.url()) && !/[a-z]/i.test(await phone.innerText('body')), await phone.innerText('body'));
+await phone.touchscreen.tap(200, 400); await phone.waitForTimeout(700); ok('telefono: un tocco riporta le informazioni', /Driver · 220 m/.test(await phone.innerText('body')), phone.url());
+// iPhone Duo: chiuso, chiuso girato, aperto, aperto girato (misure WebKit per Safari 27.1)
+for (const [width, height] of [[382, 618], [618, 382], [951, 620], [620, 951]]) {
+  await phone.setViewportSize({width, height}); await phone.waitForTimeout(500);
+  const out = await phone.evaluate(() => [...document.querySelectorAll('.facts p, .action-dock [class*=Button-module__button_], svg.hole-map')].map(e => e.getBoundingClientRect()).filter(r => r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1).length);
+  ok(`iPhone Duo ${width}×${height}: tutto dentro lo schermo`, out === 0, `${out} elementi fuori`);
+}
 await browser.close(); await server.close(); process.exit();
