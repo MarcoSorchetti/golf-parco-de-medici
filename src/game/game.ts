@@ -1,9 +1,9 @@
 import type {Hole, LatLon} from '../course/course';
-import {centroid, contains, distance, toXY} from '../gps/geo';
+import {centroid, contains, distance, isOnTee, toXY} from '../gps/geo';
 import {landing, move} from '../course/plan';
 
 export type Shot = {club: string; from: LatLon; to?: LatLon; metres?: number};
-export type Played = {shots: Shot[]; putts: number; penalties: number; /** Si putta, anche se la palla è appena fuori dal green. */ putting: boolean; done: boolean};
+export type Played = {shots: Shot[]; putts: number; penalties: number; /** Si putta, anche se la palla è appena fuori dal green. */ putting: boolean; done: boolean; /** Partenza misurata sul posto. */ tee?: LatLon};
 /** `sim`: prova da casa, con la palla spostata per finta. */
 export type Game = {sim: boolean; holes: Record<string, Played>};
 export type Phase = 'choose' | 'walk' | 'green' | 'done';
@@ -30,6 +30,28 @@ export function measure(p: Played, to: LatLon): Played {
   if (!last || last.to) return p;
   return {...p, shots: [...p.shots.slice(0, -1), {...last, to, metres: Math.round(distance(last.from, to))}]};
 }
+/** Corregge la posizione appena segnata: la palla, o la partenza se non si è ancora tirato. */
+export function relocate(p: Played, to: LatLon): Played {
+  const last = p.shots[p.shots.length - 1];
+  if (!last) return {...p, tee: to};
+  return {...p, shots: [...p.shots.slice(0, -1), {...last, to, metres: Math.round(distance(last.from, to))}]};
+}
+/** «Sono qui»: sul tee segna la partenza, altrimenti chiude il colpo tirato da `from`. A meno di 5 m è la stessa palla. */
+export function arrive(p: Played, h: Hole, tee: LatLon, from: LatLon, club: string, to: LatLon): Played {
+  const last = p.shots[p.shots.length - 1];
+  if (last && !last.to) return measure(p, to);
+  if (!last ? isOnTee(to, h, tee) && distance(to, centroid(h.green)) > 40 : distance(from, to) < 5) return relocate(p, to);
+  return measure(shoot(p, club, from), to);
+}
+/** Cambia il bastone dell'ultimo colpo segnato. */
+export const rename = (p: Played, club: string): Played => (p.shots.length ? {...p, shots: [...p.shots.slice(0, -1), {...p.shots[p.shots.length - 1], club}]} : p);
+/** Colpi che si ricevono su una buca con il proprio hcp. */
+export function received(hcp: number, index: number): number {
+  const n = Math.max(0, Math.round(hcp));
+  return Math.floor(n / 18) + (index <= n % 18 ? 1 : 0);
+}
+/** Punti Stableford: 2 per il proprio par. */
+export const points = (n: number, par: number, extra: number) => Math.max(0, 2 + par + extra - n);
 export function holeOut(p: Played, h: Hole): Played {
   return {...measure(p, centroid(h.green)), done: true};
 }

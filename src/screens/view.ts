@@ -1,4 +1,5 @@
 import type {LatLon} from '../course/course';
+import {move} from '../course/plan';
 import {toXY} from '../gps/geo';
 
 type Frame = {from: LatLon; to: LatLon; show: LatLon[]; margin: number; aspect: number};
@@ -12,6 +13,8 @@ export function layout({from, to, show, margin, aspect}: Frame) {
     const [x, y] = toXY(from, p);
     return [(x * gy - y * gx) / d, -(x * gx + y * gy) / d];
   };
+  /** Il contrario di `place`: dal disegno al campo. */
+  const locate = (x: number, y: number): LatLon => move(from, (x * gy - y * gx) / d, (-x * gx - y * gy) / d);
   const all = show.map(place);
   const xs = all.map(p => p[0]), ys = all.map(p => p[1]);
   let left = Math.min(...xs) - margin, right = Math.max(...xs) + margin;
@@ -21,5 +24,5 @@ export function layout({from, to, show, margin, aspect}: Frame) {
   if (wide > 0) { left -= wide / 2; right += wide / 2; }
   const tall = (right - left) / aspect - (bottom - top);
   if (tall > 0) { top -= tall / 2; bottom += tall / 2; }
-  return {place, left, top, width: right - left, height: bottom - top};
+  return {place, locate, left, top, width: right - left, height: bottom - top};
 }

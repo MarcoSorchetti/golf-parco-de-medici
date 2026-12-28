@@ -2,7 +2,10 @@ import {expect, test} from 'vitest';
 import {HOLES} from '../course/course';
 import {centroid, distance, teePoint} from '../gps/geo';
 import {move} from '../course/plan';
-import {against, average, ballAt, EMPTY, goodFixes, heardEnough, holeOut, loadGame, measure, phase, pretend, put, result, saveGame, shoot, strokes, total, undo, type Game} from './game';
+import {tip} from './caddie';
+import {DEFAULT_BAG as BAG} from '../bag/bag';
+import {parseHcp} from '../settings';
+import {against, arrive, average, ballAt, EMPTY, goodFixes, heardEnough, holeOut, loadGame, measure, phase, pretend, put, points, received, relocate, rename, result, saveGame, shoot, strokes, total, undo, type Game} from './game';
 
 const h = HOLES.find(x => x.nine === 'blu' && x.n === 1)!, tee = teePoint(h, 'gialli'), centre = centroid(h.green);
 test('una buca giocata: tiro, cammino, misura, green, putt, buca', () => {
@@ -60,4 +63,30 @@ test('misura: col segnale buono finisce prima, con quello scarso aspetta', () =>
   expect(heardEnough(l(5, 4), 4000)).toBe(false); expect(heardEnough(l(5, 4), 5000)).toBe(true);
   expect(heardEnough(l(1, 4), 5000)).toBe(false); expect(heardEnough(l(1, 4), 8000)).toBe(true);
   expect(heardEnough(l(9, 12), 11_000)).toBe(false); expect(heardEnough(l(9, 12), 12_000)).toBe(true);
+});
+test('«Sono qui»: sul tee segna la partenza, poi ogni volta chiude un colpo', () => {
+  let p = arrive(EMPTY, h, tee, tee, 'Driver', move(tee, 3, 2));
+  expect(p.shots).toHaveLength(0); expect(p.tee).toBeDefined();
+  p = arrive(p, h, tee, p.tee!, 'Driver', move(tee, 0, 200)); expect(p.shots).toHaveLength(1); expect(p.shots[0].club).toBe('Driver'); expect(phase(p, h)).toBe('choose');
+  const ball = ballAt(p)!;
+  p = arrive(p, h, tee, ball, 'Ferro 7', move(ball, 2, 2)); expect(p.shots).toHaveLength(1);
+  p = relocate(p, move(ball, 0, 1)); expect(p.shots[0].to).toEqual(move(ball, 0, 1));
+  p = rename(p, 'Legno 5'); expect(p.shots[0].club).toBe('Legno 5');
+  p = arrive(p, h, tee, ballAt(p)!, 'Ferro 7', centre); expect(p.shots).toHaveLength(2); expect(phase(p, h)).toBe('green');
+});
+test('hcp: colpi ricevuti e punti', () => {
+  expect([received(18, 1), received(18, 18), received(20, 2), received(20, 3), received(9, 10), received(0, 1), received(36, 18), received(54, 5)]).toEqual([1, 1, 2, 1, 0, 0, 2, 3]);
+  expect([points(4, 4, 0), points(5, 4, 1), points(3, 4, 0), points(8, 4, 1)]).toEqual([2, 2, 3, 0]);
+  expect([parseHcp('18,4'), parseHcp('0'), parseHcp(''), parseHcp('60'), parseHcp('abc')]).toEqual([18.4, 0, null, null, null]);
+});
+test('caddie: su ogni buca dà bastone, difficoltà e motivo', () => {
+  const seen = new Set<string>();
+  for (const hole of HOLES) {
+    const start = teePoint(hole, 'gialli'), first = tip(hole, start, BAG, true), g = centroid(hole.green), a = hole.line.at(-2)!, k = 110 / distance(g, a);
+    const second = tip(hole, [g[0] + (a[0] - g[0]) * k, g[1] + (a[1] - g[1]) * k], BAG, false);
+    for (const t of [first, second]) { expect(t.club).not.toBeNull(); expect(t.why).toBeTruthy(); seen.add(t.level); }
+    expect(second.d.front).toBeLessThan(second.d.centre); expect(second.d.centre).toBeLessThan(second.d.back);
+    if (import.meta.env.VITE_ELENCO) console.log(`${hole.nine} ${hole.n} par ${hole.par} | ${first.club!.name} ${first.level}: ${first.why} | da 110: ${second.club!.name} ${second.level}: ${second.why}`);
+  }
+  expect(seen.size).toBe(3);
 });

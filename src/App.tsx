@@ -7,12 +7,13 @@ import {FlightScreen} from './screens/FlightScreen';
 import {MapScreen} from './screens/MapScreen';
 import {OrderScreen, TeeScreen} from './screens/ChoiceScreens';
 import {DataScreen} from './screens/DataScreen';
-import {BagScreen, ClubScreen, MenuScreen} from './screens/MenuScreens';
+import {BagScreen, ClubScreen, HcpScreen, MenuScreen} from './screens/MenuScreens';
 import {IntroVideo, videoDue} from './screens/IntroVideo';
 import {GameScreen} from './screens/GameScreen';
 import {StateProvider} from './state';
 import {isPhone} from './screens/device';
 import {BackLink, PhoneHole, PhoneHome} from './screens/PhoneScreens';
+import {PhoneBag, ProfileScreen} from './screens/ProfileScreen';
 
 function Opening({children}: {children: ReactNode}) {
   const [playing, setPlaying] = useState(videoDue);
@@ -51,6 +52,8 @@ export default function Root() {
                   <Route path="/dati" element={<DataScreen />} />
                   <Route path="/video" element={<VideoScreen />} />
                   <Route path="/scheda" element={<PhoneHole />} />
+                  <Route path="/profilo" element={isPhone() ? <ProfileScreen /> : <HcpScreen />} />
+                  <Route path="/mia-sacca" element={<PhoneBag />} />
                   <Route path="/gioco" element={<GameScreen />} />
                   <Route path="/buca" element={<HoleScreen />} />
                   <Route path="*" element={isPhone() ? <PhoneHome /> : <HoleScreen />} />

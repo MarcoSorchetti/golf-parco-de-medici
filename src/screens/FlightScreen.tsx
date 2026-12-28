@@ -167,7 +167,7 @@ export function FlightScreen({perfect = false}: {perfect?: boolean}) {
           {phone && state === 'load' && <p className="ph-wait" role="status">Carico il video…</p>}
           {phone && state && state !== 'load' && (!inGame || state === 'tap' || (state === 'error' && playing)) && <div className="ph-over">
             {state === 'error' && <p>Il video non si carica. Controlla la rete.</p>}
-            <button type="button" className="ph-main" onClick={() => { reached.current = 0; if (state === 'error') setState('load'); play(state === 'error'); }}>{state === 'tap' ? '▶ Avvia il video' : state === 'error' ? 'Riprova' : 'Rivedi'}</button>
+            <button type="button" className="ph-main" onClick={() => { reached.current = 0; if (state === 'error') setState('load'); play(state === 'error'); }}>{state === 'tap' ? 'Avvia il video' : state === 'error' ? 'Riprova' : 'Rivedi'}</button>
             {state === 'end' && <button type="button" className="ph-main ph-plain" onClick={() => { gone.current = true; navigate(perfect ? '/volo' : '/perfetta', {replace: true}); }}>{perfect ? 'Presentazione della buca' : 'Gioca la buca perfetta'}</button>}
           </div>}
           {track && playing && state !== 'end' && <Overlay hole={hole} plan={plan} from={start} track={track} time={time} />}

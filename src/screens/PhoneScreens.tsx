@@ -1,37 +1,37 @@
 import {Page} from '@wearables-ui-toolkit/mrbd';
 import {useState, type ReactNode} from 'react';
-import {useNavigate, type NavigateFunction} from 'react-router-dom';
+import {Navigate, useNavigate, type NavigateFunction} from 'react-router-dom';
 import {HOLES, holesInOrder, NINE_NAME, strokeIndex, type Hole, type Nine} from '../course/course';
-import {loadGame, playedOn, saveGame, strokes, total, type Game} from '../game/game';
-import {TEE_NAME} from '../settings';
+import {against, loadGame, playedOn, received, saveGame, strokes, total, type Game} from '../game/game';
+import {showHcp, TEE_NAME} from '../settings';
 import {useApp} from '../state';
 import {isInstalled, VERSION} from './device';
 import {holeName} from './HoleScreen';
+import {Icon} from './icons';
 
 const NINES: Nine[] = ['blu', 'bianco'];
 export const poster = (h: Hole) => `${import.meta.env.BASE_URL}poster/${h.nine}-${h.n}.webp`;
 
-/** Torna al livello superiore: sull'iPhone, aperta dalla schermata Home, l'app non ha il tasto Indietro. */
+export function Shell({children, className = ''}: {children: ReactNode; className?: string}) {
+  return <Page showHeader={false} enableSystemBarInset={false}><div className={`ph ${className}`}>{children}</div></Page>;
+}
 export function BackLink({to, label}: {to: string; label: string}) {
   const navigate = useNavigate();
-  return <button type="button" className="ph-back" onClick={() => navigate(to, {replace: true})}><span aria-hidden="true">‹</span> {label}</button>;
+  return <button type="button" className="ph-back" onClick={() => navigate(to, {replace: true})}><Icon name="back" />{label}</button>;
 }
-function Shell({children}: {children: ReactNode}) {
-  return <Page showHeader={false} enableSystemBarInset={false}><div className="ph">{children}</div></Page>;
-}
-const LATER = 'golf-medici.installa.v1';
-/** Finché si usa dal browser, spiega come metterla tra le app. L'iPhone non permette di farlo con un pulsante. */
+const LATER = 'golf-medici.icona.v1';
+/** Come si mette l'icona nella schermata Home. Sparisce quando l'app è aperta da lì. */
 function Install() {
   const [open, setOpen] = useState(() => { try { return !isInstalled() && !sessionStorage.getItem(LATER); } catch { return !isInstalled(); } });
   if (!open) return null;
   return (
     <section className="ph-install" aria-label="Installa l’app">
-      <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="44" height="44" />
+      <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="40" height="40" />
       <details>
-        <summary>Usala come una vera app</summary>
-        <ol><li>Tocca <b>Condividi</b> <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M7 10H5v11h14V10h-2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg> nel browser</li><li>Scegli <b>Aggiungi alla schermata Home</b></li><li>Aprila dalla nuova icona</li></ol>
+        <summary>Aggiungi alla schermata Home</summary>
+        <ol><li>Tocca <b>Condividi</b> <Icon name="share" size={17} /> nel browser</li><li>Scegli <b>Aggiungi alla schermata Home</b></li><li>Aprila dalla nuova icona</li></ol>
       </details>
-      <button type="button" className="ph-small" onClick={() => { try { sessionStorage.setItem(LATER, '1'); } catch { /* tornerà */ } setOpen(false); }}>Dopo</button>
+      <button type="button" className="ph-round" aria-label="Dopo" onClick={() => { try { sessionStorage.setItem(LATER, '1'); } catch { /* tornerà */ } setOpen(false); }}><Icon name="close" size={18} /></button>
     </section>
   );
 }
@@ -44,37 +44,47 @@ function Play({game, setGame}: {game: Game | null; setGame: (g: Game | null) => 
   const {settings, hole, goTo, gps} = useApp(), navigate = useNavigate(), [sure, setSure] = useState(false);
   const order = holesInOrder(settings.order), shots = !!game && Object.values(game.holes).some(p => p.shots.length > 0);
   const begin = (h: Hole, g: Game | null) => { goTo(h); if (!g?.sim) gps.start(); enterHole(navigate, g, h); };
-  if (!game) return <button type="button" className="ph-main ph-play" onClick={() => { saveGame(localStorage, {sim: false, holes: {}}); begin(order[0], null); }}>Inizia il gioco<small>Dalla buca 1: tiri, cammini, misuri</small></button>;
+  if (!game) return <button type="button" className="ph-main ph-play" onClick={() => { saveGame(localStorage, {sim: false, holes: {}}); begin(order[0], null); }}><span>Inizia la partita<small>Dalla buca 1, tee {TEE_NAME[settings.tee].toLowerCase()}</small></span><Icon name="flag" size={26} /></button>;
   const at = order.find(h => { const p = playedOn(game, h); return p.shots.length > 0 && !p.done; }) ?? (playedOn(game, hole).done ? undefined : hole) ?? order.find((h, i) => !playedOn(game, h).done && i > 0 && playedOn(game, order[i - 1]).done) ?? order[0], sum = total(game, order);
   return (
     <div className="ph-play-row">
-      <button type="button" className="ph-main ph-play" onClick={() => begin(at, game)}>Riprendi il gioco<small>{holeName(at)}{sum.holes ? ` · ${sum.strokes} colpi in ${sum.holes} ${sum.holes === 1 ? 'buca' : 'buche'}` : ''}{game.sim ? ' · prova' : ''}</small></button>
+      <button type="button" className="ph-main ph-play" onClick={() => begin(at, game)}><span>Riprendi la partita<small>{holeName(at)}{sum.holes ? ` · ${against(sum.strokes, sum.par)} dopo ${sum.holes} ${sum.holes === 1 ? 'buca' : 'buche'}` : ''}{game.sim ? ' · prova' : ''}</small></span><Icon name="flag" size={26} /></button>
       <button type="button" className="ph-main ph-plain" onClick={() => { if (shots && !sure) { setSure(true); return; } saveGame(localStorage, null); setGame(null); setSure(false); }}>{sure ? 'Cancello?' : 'Chiudi partita'}</button>
     </div>
   );
 }
-/** Menu iniziale del telefono: si sceglie il percorso e poi la buca. */
+/** Menu iniziale del telefono: la partita, poi le buche una sotto l'altra come sullo score. */
 export function PhoneHome() {
   const {settings, update, goTo, gps} = useApp(), navigate = useNavigate(), [game, setGame] = useState(() => loadGame(localStorage));
+  if (!settings.asked) return <Navigate to="/profilo" replace />;
   return (
-    <Shell>
-      <header className="ph-head">
-        <div><h1>Parco de’ Medici</h1><small className="ph-version">Versione {VERSION}</small></div>
-        <button type="button" className="ph-small" onClick={() => navigate('/menu')}>Impostazioni</button>
+    <Shell className="ph-home">
+      <header className="ph-hero" style={{backgroundImage: `url(${import.meta.env.BASE_URL}poster/circolo.webp)`}}>
+        <nav>
+          <button type="button" className="ph-chip" onClick={() => navigate('/profilo')}><Icon name="person" size={18} />{settings.name || 'Profilo'}{settings.hcp !== null && <b>HCP {showHcp(settings.hcp)}</b>}</button>
+          <button type="button" className="ph-round" aria-label="Impostazioni" onClick={() => navigate('/menu')}><Icon name="settings" /></button>
+        </nav>
+        <h1>Parco de’ Medici</h1>
+        <small className="ph-version">Versione {VERSION}</small>
       </header>
       <Play game={game} setGame={setGame} />
-      <Install />
       <div className="ph-tabs" role="group" aria-label="Percorso">
         {NINES.map(nine => <button key={nine} type="button" aria-pressed={settings.nine === nine} onClick={() => { if (settings.nine !== nine) update({nine, n: 1}); }}>{NINE_NAME[nine]}</button>)}
       </div>
-      <p className="ph-note">{game ? 'Scegli la buca da giocare' : 'Scegli la buca'} · tee {TEE_NAME[settings.tee].toLowerCase()}</p>
-      <div className="ph-grid">
-        {HOLES.filter(h => h.nine === settings.nine).map(h => (
-          <button key={h.n} type="button" className="ph-card" aria-label={`Buca ${h.n}, par ${h.par}, ${h.lengths[settings.tee]} metri, hcp ${strokeIndex(h, settings.order)}`} style={{backgroundImage: `linear-gradient(#0000 35%, #000c), url(${poster(h)})`}} onClick={() => { goTo(h); if (game && !game.sim) gps.start(); navigate('/volo', {state: {game: !!game}}); }}>
-            <strong>{h.n}</strong><span>Par {h.par} · {h.lengths[settings.tee]} m</span><span>Hcp {strokeIndex(h, settings.order)}</span>
-          </button>
-        ))}
+      <div className="ph-rows">
+        {HOLES.filter(h => h.nine === settings.nine).map(h => {
+          const si = strokeIndex(h, settings.order), extra = settings.hcp === null ? 0 : received(settings.hcp, si), p = game && playedOn(game, h);
+          return (
+            <button key={h.n} type="button" className="ph-card" aria-label={`Buca ${h.n}, par ${h.par}, ${h.lengths[settings.tee]} metri, hcp ${si}`} onClick={() => { goTo(h); if (game && !game.sim) gps.start(); navigate('/volo', {state: {game: !!game}}); }}>
+              <i style={{backgroundImage: `url(${poster(h)})`}} />
+              <strong>{h.n}</strong>
+              <span><b>Par {h.par}</b><small>{h.lengths[settings.tee]} m</small></span>
+              <span className="ph-si"><b>Hcp {si}</b><small>{p?.done ? `${strokes(p)} colpi` : extra ? `ricevi ${extra === 1 ? 'un colpo' : `${extra} colpi`}` : ''}</small></span>
+            </button>
+          );
+        })}
       </div>
+      <Install />
     </Shell>
   );
 }
@@ -82,23 +92,22 @@ export function PhoneHome() {
 export function PhoneHole() {
   const {hole, previous, next, goTo, settings} = useApp(), navigate = useNavigate();
   return (
-    <Shell>
-      <nav className="ph-nav">
-        <BackLink to="/" label="Buche" />
-        <span>
-          <button type="button" className="ph-small" disabled={!previous} aria-label="Buca precedente" onClick={() => previous && goTo(previous)}>‹</button>
-          <button type="button" className="ph-small" disabled={!next} aria-label="Buca successiva" onClick={() => next && goTo(next)}>›</button>
-        </span>
-      </nav>
-      <div className="ph-hole">
-        <button type="button" className="ph-poster" aria-label="Guarda la presentazione" style={{backgroundImage: `url(${poster(hole)})`}} onClick={() => navigate('/volo')}><span aria-hidden="true">▶</span></button>
-        <div className="ph-body">
-          <h1>{holeName(hole)}</h1>
-          <p className="ph-note">Par {hole.par} · {hole.lengths[settings.tee]} m {TEE_NAME[settings.tee].toLowerCase()} · <b>hcp {strokeIndex(hole, settings.order)}</b></p>
-          <button type="button" className="ph-main" onClick={() => navigate('/volo')}>Presentazione della buca</button>
-          <button type="button" className="ph-main" onClick={() => navigate('/perfetta')}>Gioca la buca perfetta</button>
-          <button type="button" className="ph-main ph-plain" onClick={() => navigate('/buca')}>Mappa e distanze in campo</button>
-        </div>
+    <Shell className="ph-sheeted">
+      <div className="ph-poster" style={{backgroundImage: `url(${poster(hole)})`}}>
+        <nav className="ph-nav">
+          <button type="button" className="ph-round" aria-label="Buche" onClick={() => navigate('/', {replace: true})}><Icon name="back" /></button>
+          <span>
+            <button type="button" className="ph-round" disabled={!previous} aria-label="Buca precedente" onClick={() => previous && goTo(previous)}><Icon name="back" /></button>
+            <button type="button" className="ph-round" disabled={!next} aria-label="Buca successiva" onClick={() => next && goTo(next)}><Icon name="next" /></button>
+          </span>
+        </nav>
+        <h1>{holeName(hole)}</h1>
+      </div>
+      <div className="ph-body">
+        <dl className="ph-stats"><div><dt>Par</dt><dd>{hole.par}</dd></div><div><dt>Metri</dt><dd>{hole.lengths[settings.tee]}</dd></div><div><dt>Hcp</dt><dd>{strokeIndex(hole, settings.order)}</dd></div></dl>
+        <button type="button" className="ph-line" onClick={() => navigate('/volo')}><Icon name="play" solid /><span>Presentazione della buca<small>Dal tee al green, con le distanze</small></span><Icon name="next" size={18} /></button>
+        <button type="button" className="ph-line" onClick={() => navigate('/perfetta')}><Icon name="flag" /><span>Gioca la buca perfetta<small>Colpo per colpo, fino in buca</small></span><Icon name="next" size={18} /></button>
+        <button type="button" className="ph-line" onClick={() => navigate('/buca')}><Icon name="map" /><span>Mappa e distanze in campo<small>Dalla tua posizione</small></span><Icon name="next" size={18} /></button>
       </div>
     </Shell>
   );

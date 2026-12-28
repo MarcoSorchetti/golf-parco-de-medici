@@ -2,6 +2,8 @@ import {Button, ButtonRail, Page, TextColor, TextStyle, TextView} from '@wearabl
 import {useNavigate} from 'react-router-dom';
 import type {Advice} from '../bag/advice';
 import {NINE_NAME, strokeIndex, type Hole} from '../course/course';
+import {against, result} from '../game/game';
+import {useRound} from '../game/useRound';
 import {useApp} from '../state';
 import {isPhone as roomy} from './device';
 import {GreenMap, HoleMap} from './HoleMap';
@@ -47,10 +49,19 @@ function Distance({shot}: {shot: Shot}) {
   );
 }
 
+/** Sugli occhiali: a che punto è la buca, in una riga. */
+function roundLine(r: ReturnType<typeof useRound>, par: number): string {
+  if (r.problem) return r.problem;
+  if (r.gauge.measuring) return 'Cerco la posizione…';
+  if (r.step === 'done') return `${r.n} colpi · ${result(r.n, par)}${r.earned === null ? '' : ` · ${r.earned} pt`} · totale ${against(r.sum.strokes, r.sum.par)}`;
+  if (r.step === 'green') return `Sul green · ${r.p.putts} putt`;
+  return r.last?.metres !== undefined ? `${r.last.club} ${r.last.metres} m · ora il ${r.p.shots.length + 1}° colpo` : '';
+}
 export function HoleScreen() {
   const {hole, previous, next, goTo, settings, gps} = useApp();
   const shot = useShot();
   const navigate = useNavigate();
+  const r = useRound(), line = roomy() ? '' : roundLine(r, hole.par), playable = !roomy() && gps.state === 'ok';
   const facts = [`Par ${hole.par}`, `${hole.lengths[settings.tee]} m`, `Hcp ${strokeIndex(hole, settings.order)}`];
   const idle = gps.state === 'denied' || gps.state === 'error';
   const [first, act] = gps.state === 'off' ? ['Attiva GPS', gps.start]
@@ -68,14 +79,18 @@ export function HoleScreen() {
             <Distance shot={shot} />
             {shot.advice && <AdviceView advice={shot.advice} brief={shot.dangers.length > 0} />}
             {shot.dangers.length > 0 && <Dangers list={shot.dangers} />}
-            <TextView as="p" role="status" textStyle={TextStyle.META1} textColor={shot.trusted ? TextColor.SECONDARY : TextColor.PRIMARY}>{shot.status}</TextView>
+            {shot.advice && !shot.dangers.length && <TextView as="p" className={r.advice.level === 'difficile' ? 'danger-in' : ''} textStyle={TextStyle.BODY2}>{`${r.advice.level[0].toUpperCase()}${r.advice.level.slice(1)} · ${r.advice.why}`}</TextView>}
+            <TextView as="p" role="status" textStyle={TextStyle.META1} textColor={shot.trusted && !line ? TextColor.SECONDARY : TextColor.PRIMARY}>{line || shot.status}</TextView>
           </div>
         </div>
         <div className="action-dock">
           <ButtonRail>
-            <Button title={first} onClick={act} />
+            {playable && r.step === 'done' ? <Button title="Annulla" onClick={r.back} />
+              : playable && r.step === 'green' ? <><Button title="Putt +1" onClick={() => r.set({...r.p, putts: r.p.putts + 1})} /><Button title="In buca" onClick={() => r.set({...r.p, done: true})} /></>
+              : playable ? <Button title="Sono qui" disabled={r.gauge.measuring} onClick={r.here} /> : null}
+            {!(playable && r.step === 'green') && <Button title={playable && first === 'Vedi buca' ? 'Mappa' : first} ariaLabel={first} onClick={act} />}
             <Button title="Dopo" disabled={!next} onClick={() => next && goTo(next)} />
-            <Button title="Prima" disabled={!previous} onClick={() => previous && goTo(previous)} />
+            {!playable && <Button title="Prima" disabled={!previous} onClick={() => previous && goTo(previous)} />}
             {roomy() ? <Button title="Video" ariaLabel="Torna ai video della buca" onClick={() => navigate('/scheda', {replace: true})} /> : <Button title="Menu" onClick={() => navigate('/menu')} />}
           </ButtonRail>
         </div>
