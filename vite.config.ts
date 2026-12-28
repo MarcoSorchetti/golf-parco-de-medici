@@ -32,6 +32,7 @@ self.addEventListener('activate', e => e.waitUntil(
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('.mp4')) return; // i video li chiede direttamente il telefono, a pezzi
   if (MAP_FILES.includes(url.href)) {
     e.respondWith(caches.open(MAPS).then(c => c.match(url.href).then(hit => hit || fetch(e.request).then(r => { if (r.ok) c.put(url.href, r.clone()); return r; }))));
     return;

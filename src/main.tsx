@@ -18,7 +18,7 @@ createRoot(root).render(
 // Versione nuova pronta poco dopo l'apertura: si ricarica subito, altrimenti varrà dalla prossima apertura.
 if (navigator.serviceWorker?.controller) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (performance.now() < 15_000) location.reload();
+    if (performance.now() < 15_000 && !/\/(volo|perfetta|gioco)$/.test(location.pathname)) location.reload(); // mai a metà di un video o del gioco
   }, {once: true});
 }
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

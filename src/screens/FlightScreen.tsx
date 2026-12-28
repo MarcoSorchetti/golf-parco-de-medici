@@ -112,10 +112,10 @@ export function FlightScreen({perfect = false}: {perfect?: boolean}) {
   const place = useLocation(), inGame = phone && (place.state as {game?: boolean} | null)?.game === true;
   const leave = useCallback(() => { if (!gone.current) { gone.current = true; navigate(inGame ? '/gioco' : phone ? '/scheda' : '/mappa', {replace: true}); } }, [navigate, phone, inGame]);
   useEffect(() => {
-    if (!inGame || (state !== 'load' && state !== 'error' && state !== 'end')) return;
+    if (!inGame || (state !== 'load' && state !== 'error' && state !== 'end') || (state === 'error' && playing)) return;
     const t = setTimeout(leave, state === 'load' ? 10_000 : state === 'end' ? 1200 : 0);
     return () => clearTimeout(t);
-  }, [inGame, state, leave]);
+  }, [inGame, state, playing, leave]);
   const play = useCallback((again = false) => {
     const v = video.current;
     if (!v) return;
@@ -124,6 +124,20 @@ export function FlightScreen({perfect = false}: {perfect?: boolean}) {
     v.play().catch((e: Error) => { if (e.name === 'NotAllowedError') setState('tap'); });
   }, []);
   useEffect(() => { if (phone) play(); }, [phone, play]);
+  // Un'interruzione a metà: si riprende una volta da soli dallo stesso punto, poi si chiede.
+  const retried = useRef(false), reached = useRef(0);
+  const broken = () => {
+    const v = video.current;
+    if (!v || !reached.current || retried.current) { setState('error'); return; }
+    retried.current = true; setState('load');
+    v.addEventListener('loadedmetadata', () => { v.currentTime = reached.current; }, {once: true});
+    play(true);
+  };
+  // Safari segnala attese anche mentre il video va avanti: se il tempo scorre, non sta caricando.
+  const moving = () => {
+    const now = video.current?.currentTime ?? 0;
+    if (now > reached.current) { reached.current = now; setState(s => (s === 'load' ? null : s)); }
+  };
   useEffect(() => {
     let alive = true;
     fetch(`${base}.json`).then(r => (r.ok ? r.json() : Promise.reject(new Error()))).then((t: Track) => { if (alive) setTrack(t); }).catch(() => { /* il volo resta senza scritte */ });
@@ -149,11 +163,11 @@ export function FlightScreen({perfect = false}: {perfect?: boolean}) {
     <Page showHeader={false} enableSystemBarInset={false}>
       <div className="flight" onClick={phone ? undefined : leave}>
         <div className="flight-stage">
-          <video ref={video} src={`${base}${sharp}.mp4`} autoPlay muted playsInline aria-label={perfect ? 'Buca perfetta' : 'Presentazione della buca'} poster={phone ? poster(hole) : undefined} onPlaying={() => { setPlaying(true); setState(null); }} onWaiting={() => setState('load')} onError={phone ? () => setState('error') : leave} onEnded={phone ? () => setState('end') : () => setTimeout(leave, 2500)} />
+          <video ref={video} src={`${base}${sharp}.mp4`} autoPlay muted playsInline aria-label={perfect ? 'Buca perfetta' : 'Presentazione della buca'} poster={phone ? poster(hole) : undefined} onPlaying={() => { setPlaying(true); setState(null); }} onTimeUpdate={phone ? moving : undefined} onWaiting={() => setState('load')} onError={phone ? broken : leave} onEnded={phone ? () => setState('end') : () => setTimeout(leave, 2500)} />
           {phone && state === 'load' && <p className="ph-wait" role="status">Carico il video…</p>}
-          {phone && state && state !== 'load' && (!inGame || state === 'tap') && <div className="ph-over">
+          {phone && state && state !== 'load' && (!inGame || state === 'tap' || (state === 'error' && playing)) && <div className="ph-over">
             {state === 'error' && <p>Il video non si carica. Controlla la rete.</p>}
-            <button type="button" className="ph-main" onClick={() => { if (state === 'error') setState('load'); play(state === 'error'); }}>{state === 'tap' ? '▶ Avvia il video' : state === 'error' ? 'Riprova' : 'Rivedi'}</button>
+            <button type="button" className="ph-main" onClick={() => { reached.current = 0; if (state === 'error') setState('load'); play(state === 'error'); }}>{state === 'tap' ? '▶ Avvia il video' : state === 'error' ? 'Riprova' : 'Rivedi'}</button>
             {state === 'end' && <button type="button" className="ph-main ph-plain" onClick={() => { gone.current = true; navigate(perfect ? '/volo' : '/perfetta', {replace: true}); }}>{perfect ? 'Presentazione della buca' : 'Gioca la buca perfetta'}</button>}
           </div>}
           {track && playing && state !== 'end' && <Overlay hole={hole} plan={plan} from={start} track={track} time={time} />}
