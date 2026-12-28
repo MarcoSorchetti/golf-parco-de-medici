@@ -1,6 +1,6 @@
 import {Button, Page} from '@wearables-ui-toolkit/mrbd';
 import {useEffect, useRef, useState} from 'react';
-import {isPhone} from './device';
+import {isPhone, VERSION} from './device';
 
 const KEY = 'golf-medici.video.v1';
 const today = () => new Date().toDateString();
@@ -48,6 +48,7 @@ function PhoneIntro({onDone}: Props) {
         <div className="ph-enter">
           {blocked && <button type="button" className="ph-main" onClick={play}>▶ Guarda il video</button>}
           <button type="button" className={blocked ? 'ph-main ph-plain' : 'ph-main'} onClick={onDone}>Entra</button>
+          <small className="ph-version">Versione {VERSION}</small>
         </div>
       </div>
     </Page>

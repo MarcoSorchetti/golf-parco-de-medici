@@ -1,3 +1,4 @@
+import {execSync} from 'node:child_process';
 import react from '@vitejs/plugin-react';
 import {defineConfig, type Plugin} from 'vite';
 
@@ -46,11 +47,18 @@ self.addEventListener('fetch', e => {
   };
 }
 
+/** Numero che cresce a ogni modifica salvata, più il giorno e l'ora in cui è stata preparata: per esempio "1.09 · 28/12/2026, 02:10". */
+function version(): string {
+  let n = '';
+  try { n = `1.${execSync('git rev-list --count HEAD', {stdio: ['ignore', 'pipe', 'ignore']}).toString().trim().padStart(2, '0')} · `; } catch { /* senza git resta la data */ }
+  return n + new Date().toLocaleString('it-IT', {timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+}
+
 declare const process: {env: Record<string, string | undefined>};
 
 export default defineConfig({
   // Percorso di pubblicazione, per esempio BASE_PATH=/golf/ npm run build
   base: process.env.BASE_PATH ?? '/',
-  define: {__VERSION__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC')},
+  define: {__VERSION__: JSON.stringify(version())},
   plugins: [react(), offline()],
 });

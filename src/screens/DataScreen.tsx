@@ -1,6 +1,5 @@
 import {Page, ScrollView, TextColor, TextStyle, TextView} from '@wearables-ui-toolkit/mrbd';
-
-declare const __VERSION__: string;
+import {VERSION} from './device';
 
 export function DataScreen() {
   return (
@@ -11,7 +10,7 @@ export function DataScreen() {
           <TextView as="p" textStyle={TextStyle.BODY2}>Alberi: Global Canopy Height, Meta e World Resources Institute, CC BY 4.0. Pendenze, tipo di alberi e canne sono illustrativi.</TextView>
           <TextView as="p" textStyle={TextStyle.BODY2}>Lunghezze e indici: Hole19 e GolfPass. Non è lo score ufficiale del circolo.</TextView>
           <TextView as="p" textStyle={TextStyle.BODY2} textColor={TextColor.SECONDARY}>La posizione resta sugli occhiali.</TextView>
-          <TextView as="p" textStyle={TextStyle.BODY2} textColor={TextColor.SECONDARY}>{`Versione ${__VERSION__}`}</TextView>
+          <TextView as="p" textStyle={TextStyle.BODY2} textColor={TextColor.SECONDARY}>{`Versione ${VERSION}`}</TextView>
         </div>
       </ScrollView>
     </Page>

@@ -5,7 +5,7 @@ import {HOLES, holesInOrder, NINE_NAME, strokeIndex, type Hole, type Nine} from 
 import {loadGame, playedOn, saveGame, strokes, total, type Game} from '../game/game';
 import {TEE_NAME} from '../settings';
 import {useApp} from '../state';
-import {isInstalled} from './device';
+import {isInstalled, VERSION} from './device';
 import {holeName} from './HoleScreen';
 
 const NINES: Nine[] = ['blu', 'bianco'];
@@ -59,7 +59,7 @@ export function PhoneHome() {
   return (
     <Shell>
       <header className="ph-head">
-        <h1>Parco de’ Medici</h1>
+        <div><h1>Parco de’ Medici</h1><small className="ph-version">Versione {VERSION}</small></div>
         <button type="button" className="ph-small" onClick={() => navigate('/menu')}>Impostazioni</button>
       </header>
       <Play game={game} setGame={setGame} />
