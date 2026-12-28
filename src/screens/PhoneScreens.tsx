@@ -70,7 +70,7 @@ export function PhoneHome() {
       <p className="ph-note">{game ? 'Scegli la buca da giocare' : 'Scegli la buca'} · tee {TEE_NAME[settings.tee].toLowerCase()}</p>
       <div className="ph-grid">
         {HOLES.filter(h => h.nine === settings.nine).map(h => (
-          <button key={h.n} type="button" className="ph-card" aria-label={`Buca ${h.n}, par ${h.par}, ${h.lengths[settings.tee]} metri, hcp ${strokeIndex(h, settings.order)}`} style={{backgroundImage: `linear-gradient(#0000 35%, #000c), url(${poster(h)})`}} onClick={() => { goTo(h); if (!game) { navigate('/scheda'); return; } if (!game.sim) gps.start(); enterHole(navigate, game, h); }}>
+          <button key={h.n} type="button" className="ph-card" aria-label={`Buca ${h.n}, par ${h.par}, ${h.lengths[settings.tee]} metri, hcp ${strokeIndex(h, settings.order)}`} style={{backgroundImage: `linear-gradient(#0000 35%, #000c), url(${poster(h)})`}} onClick={() => { goTo(h); if (game && !game.sim) gps.start(); navigate('/volo', {state: {game: !!game}}); }}>
             <strong>{h.n}</strong><span>Par {h.par} · {h.lengths[settings.tee]} m</span><span>Hcp {strokeIndex(h, settings.order)}</span>
           </button>
         ))}
