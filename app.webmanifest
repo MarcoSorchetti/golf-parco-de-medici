@@ -1,7 +1,7 @@
 {
-  "name": "Golf Medici",
-  "short_name": "Golf Medici",
-  "description": "Le 18 buche del golf Parco de' Medici: video, distanze e bastone consigliato.",
+  "name": "Golf Vision",
+  "short_name": "Golf Vision",
+  "description": "Le 27 buche del golf Parco de' Medici: video, distanze e bastone consigliato.",
   "lang": "it",
   "id": "./",
   "start_url": "./",
@@ -10,8 +10,8 @@
   "background_color": "#0a100d",
   "theme_color": "#0a100d",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "golf-vision-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "golf-vision-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "golf-vision-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }
